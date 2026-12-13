@@ -12,7 +12,7 @@
  * espera, en `index.ts`.
  */
 
-import type { Llamada } from './tipos'
+import { MAX_FILAS, type FilaRespuesta, type Llamada } from './tipos'
 
 /**
  * Recorta a dos frases. `05` §3: *«Dos líneas. Si necesita más, el momento está
@@ -30,6 +30,61 @@ export function aDosFrases(texto: string): string {
   const frases = limpio.split(/(?<=[.!?…])\s+/)
   if (frases.length <= 2) return limpio
   return frases.slice(0, 2).join(' ')
+}
+
+/**
+ * Separa el párrafo de la lista.
+ *
+ * El modelo escribe la lista como líneas que empiezan con guion, una por
+ * concepto y con el valor detrás de los últimos dos puntos:
+ *
+ *     Noviembre costó S/ 3,880.72 entre los siete.
+ *     - Guardianía: S/ 1,625.00
+ *     - Ascensor: S/ 680.00
+ *
+ * Se parte por los **últimos** dos puntos y no por los primeros porque el
+ * concepto lo escribe quien administra y puede llevar los suyos; el valor no.
+ *
+ * Lo que no empieza con guion es texto, venga donde venga: una frase de cierre
+ * después de la lista se junta con la de arriba y pasa por `aDosFrases` como
+ * todo lo demás. Y la negrita de Markdown se quita, porque la hoja no la pinta
+ * y los asteriscos sueltos son lo primero que delata a una máquina.
+ */
+export function separarFilas(texto: string): { prosa: string; filas: FilaRespuesta[] } {
+  const prosa: string[] = []
+  const filas: FilaRespuesta[] = []
+  for (const cruda of texto.replace(/\*\*/g, '').split(/\r?\n/)) {
+    const linea = cruda.trim()
+    if (!linea) continue
+    const item = /^(?:[-•*]|\d+[.)])\s+(.+)$/.exec(linea)
+    if (!item) {
+      prosa.push(linea)
+      continue
+    }
+    let contenido = item[1]!.trim()
+    // Un paréntesis al final es la aclaración de la línea, no parte de la
+    // cifra: «− S/ 52.74 (solo en octubre)». Va aparte, o la columna de montos
+    // deja de ser una columna.
+    const aclara = /^(.*\S)\s*\(([^()]+)\)\.?$/.exec(contenido)
+    const detalle = aclara ? aclara[2]!.trim() : undefined
+    if (aclara) contenido = aclara[1]!.trim()
+    const corte = contenido.lastIndexOf(': ')
+    filas.push({
+      ...(corte > 0
+        ? { etiqueta: contenido.slice(0, corte).trim(), valor: contenido.slice(corte + 2).trim() }
+        : { etiqueta: contenido.replace(/:$/, ''), valor: '' }),
+      ...(detalle ? { detalle } : {}),
+    })
+  }
+  return { prosa: prosa.join(' '), filas: filas.slice(0, MAX_FILAS) }
+}
+
+/** El texto y su lista en una sola cadena: lo que se revisa y lo que se registra. */
+export function conFilas(texto: string, filas: readonly FilaRespuesta[]): string {
+  return [
+    texto,
+    ...filas.map((f) => `- ${f.etiqueta}${f.valor ? `: ${f.valor}` : ''}${f.detalle ? ` (${f.detalle})` : ''}`),
+  ].join('\n')
 }
 
 /**

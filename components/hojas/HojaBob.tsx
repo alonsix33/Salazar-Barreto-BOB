@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { COPYS } from '@/lib/copys'
 import type { DptoId, MesId } from '@/lib/calculo/tipos'
 import { Avatar } from '@/components/Avatar'
@@ -45,6 +45,7 @@ import { mensajeDeError } from '@/lib/errores-ui'
 interface Turno {
   de: 'yo' | 'bob'
   texto: string
+  filas?: { etiqueta: string; valor: string; detalle?: string }[]
   lleva?: { hoja: ClaveHoja; etiqueta: string } | null
 }
 
@@ -64,8 +65,30 @@ export function HojaBob({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) {
   const [fraseEspera, setFraseEspera] = useState(() => elegirFrase())
   const conversacion = useRef<HTMLDivElement>(null)
 
+  /**
+   * Lo que Bob dice al abrirse: cómo está lo de uno este mes. Llega del
+   * servidor ya escrito y sin pasar por el modelo. Si falla o no hay nada que
+   * decir, la hoja se queda con su invitación de siempre: una bienvenida no
+   * puede ser un error en pantalla.
+   */
+  const apertura = useQuery({
+    queryKey: ['bob-apertura', mes, dpto],
+    enabled: !!dpto,
+    staleTime: 60_000,
+    queryFn: async (): Promise<{
+      texto: string
+      cambio: string
+      lleva: Turno['lleva']
+      sugeridas: string[]
+    } | null> => {
+      const r = await fetch(`/api/bob/apertura?mes=${mes}&dpto=${dpto}`)
+      if (!r.ok) return null
+      return (await r.json()).apertura ?? null
+    },
+  }).data
+
   const preguntar = useMutation({
-    mutationFn: async (texto: string): Promise<{ texto: string; lleva: Turno['lleva'] }> => {
+    mutationFn: async (texto: string): Promise<{ texto: string; filas?: Turno['filas']; lleva: Turno['lleva'] }> => {
       /**
        * El hilo viaja con la pregunta.
        *
@@ -89,7 +112,7 @@ export function HojaBob({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) {
       if (!r.ok) throw new Error(cuerpo.error ?? COPYS.error.noSePudo)
       return cuerpo
     },
-    onSuccess: (r) => setTurnos((t) => [...t, { de: 'bob', texto: r.texto, lleva: r.lleva }]),
+    onSuccess: (r) => setTurnos((t) => [...t, { de: 'bob', texto: r.texto, filas: r.filas, lleva: r.lleva }]),
   })
 
   const enviar = (texto: string) => {
@@ -129,10 +152,25 @@ export function HojaBob({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) {
         aria-live="polite"
         aria-label="Conversación con Bob"
       >
-        {turnos.length === 0 && (
-          <p className="tipo-cuerpo-menor text-gris bob-invitacion">
-            Pregúntame lo que quieras sobre los números del edificio.
-          </p>
+        {apertura ? (
+          <div className="bob-apertura-fila" data-bob-apertura>
+            <span className="bob-suya-avatar">
+              <Avatar tamano="aviso" />
+            </span>
+            <div className="bob-apertura tipo-burbuja">
+              {apertura.texto}
+              {apertura.cambio && <span className="bob-apertura-cambio text-gris">{apertura.cambio}</span>}
+              {apertura.lleva && (
+                <button type="button" className="bob-lleva tipo-cuerpo-enlace" onClick={() => abrir(apertura.lleva!.hoja)}>
+                  {apertura.lleva.etiqueta}
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          turnos.length === 0 && (
+            <p className="tipo-cuerpo-menor text-gris bob-invitacion">{COPYS.bob.invitacion}</p>
+          )
         )}
         {turnos.map((t, i) => (
           <Burbuja key={i} turno={t} alAbrir={abrir} />
@@ -158,7 +196,7 @@ export function HojaBob({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) {
       </div>
 
       <div className="bob-chips scroll-limpio" data-scroll-x>
-        {COPYS.bob.sugeridas.map((q) => (
+        {(apertura?.sugeridas ?? COPYS.bob.sugeridas).map((q) => (
           <button key={q} type="button" className="bob-chip tipo-chip" onClick={() => enviar(q)}>
             {q}
           </button>
@@ -221,6 +259,24 @@ function Burbuja({ turno, alAbrir }: { turno: Turno; alAbrir: (h: ClaveHoja) => 
       </span>
       <div className="bob-suya-texto tipo-burbuja">
         {turno.texto}
+        {/**
+         * La lista que acompaña al texto: en qué se fue la plata, qué movió
+         * la cuota. Va alineada —concepto a la izquierda, cifra a la derecha—
+         * porque seis montos dentro de una frase no se leen, se descifran.
+         */}
+        {turno.filas && turno.filas.length > 0 && (
+          <ul className="bob-filas">
+            {turno.filas.map((f, i) => (
+              <li key={i} className="bob-fila tipo-cuerpo-menor">
+                <span className="bob-fila-etiqueta">
+                  {f.etiqueta}
+                  {f.detalle && <span className="bob-fila-detalle tipo-contexto-chico text-gris">{f.detalle}</span>}
+                </span>
+                {f.valor && <span className="bob-fila-valor">{f.valor}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
         {/**
          * `05` §3: **con dónde verificarlo.** Cada respuesta enlaza a la
          * pantalla que la demuestra, que es el «nada de confía en mí» del

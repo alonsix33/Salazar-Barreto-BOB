@@ -3223,7 +3223,8 @@
   padding: var(--spacing-burbuja-y) var(--spacing-burbuja-x);
 }
 
-/* Lo que dice Bob: papel, con su avatar al lado. */
+/* Lo que dice Bob: papel, con su avatar al lado. La apertura se ve igual, con otra clase. */
+.bob-apertura-fila,
 .bob-suya {
   display: flex;
   gap: 9px;
@@ -3236,6 +3237,12 @@
   margin-bottom: 2px;
 }
 
+/*
+ * La apertura lleva el aspecto de una burbuja de Bob pero **no su clase**:
+ * `.bob-suya-texto` es como los tests —y cualquiera que mire la hoja— saben que
+ * llegó una respuesta, y esto no es una respuesta: nadie preguntó.
+ */
+.bob-apertura,
 .bob-suya-texto {
   max-width: var(--spacing-burbuja-max);
   background: var(--color-papel);
@@ -3297,6 +3304,51 @@
     transform: translateY(-3px);
     opacity: 1;
   }
+}
+
+/*
+ * La lista de una respuesta: concepto a la izquierda, cifra a la derecha.
+ * Las cifras van tabulares para que los decimales caigan en columna, que es
+ * lo que deja comparar seis montos de un vistazo.
+ */
+.bob-apertura-cambio {
+  display: block;
+  margin-top: 6px;
+}
+
+.bob-filas {
+  margin-top: var(--spacing-burbuja);
+  border-top: 1px solid var(--color-neutro-pista);
+}
+
+.bob-fila {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-fila-x);
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-neutro-pista);
+}
+
+.bob-fila:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.bob-fila-etiqueta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bob-fila-detalle {
+  display: block;
+  margin-top: 2px;
+}
+
+.bob-fila-valor {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 /* "Con dónde verificarlo" (05 §3): el enlace a la pantalla que lo demuestra. */

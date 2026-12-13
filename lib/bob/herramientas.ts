@@ -23,6 +23,8 @@ import { CASOS, PROCEDIMIENTOS, procedimientoPara } from './procedimientos'
 import { PANTALLAS, pantallaPara } from './pantallas'
 import type { DptoId, MesId } from '@/lib/calculo/tipos'
 import { estadoCuota, type EstadoCuota } from '@/lib/estados'
+import { queCambio } from '@/lib/calculo/cambio'
+import { describirCambio } from '@/lib/cambio'
 import type { Contexto, Herramienta } from './tipos'
 
 /** Dos decimales, que es como se guarda y como se enseña todo lo que es plata. */
@@ -122,7 +124,7 @@ export const HERRAMIENTAS: Herramienta[] = [
         m3: c.m3,
         m3medidos: c.m3medidos,
         lavado: c.lavado,
-        flat: DPTOS.find((d) => d.id === dpto)?.flat ?? null,
+        porcentajeDelEdificio: DPTOS.find((d) => d.id === dpto)?.flat ?? null,
       }
     },
   },
@@ -232,8 +234,10 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     nombre: 'balanceDe',
     descripcion:
-      'Lo que un departamento trae a favor o le falta, acumulado sobre los meses cerrados. ' +
-      'Positivo es a favor, negativo es pendiente, cero es al día.',
+      'Lo que un departamento trae a favor o le falta poner EN TOTAL, contando todos los meses cerrados ' +
+      '(el que se mira también, si ya está cerrado). Positivo es a favor, negativo es pendiente, cero es ' +
+      'al día. Si la cuota del mes no está pagada, «loQueTocaTransferir» es el monto exacto a depositar: ' +
+      'ya descuenta lo que tenga a favor. No lo sumes a la cuota ni lo llames atraso.',
     parametros: parametrosMesDpto,
     async ejecutar(argumentos, contexto) {
       const dpto = dptoDe(argumentos as { dpto?: string }, contexto)
@@ -242,6 +246,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       return {
         dpto,
         balance: redondear(balance),
+        loQueTocaTransferir: balance < 0 ? redondear(-balance) : 0,
         aFavor: balance > 0,
         alDia: Math.abs(balance) < 0.01,
       }
@@ -325,7 +330,9 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
   {
     nombre: 'comparaMeses',
-    descripcion: 'Qué cambió entre dos meses: el total, la factura de agua y el consumo.',
+    descripcion:
+      'Compara el total del EDIFICIO entre dos meses: el total, la factura de agua y el consumo. ' +
+      'Para la cuota de un departamento no sirve: para eso está porQueCambio.',
     parametros: {
       type: 'object',
       properties: {
@@ -367,6 +374,174 @@ export const HERRAMIENTAS: Herramienta[] = [
         diferenciaResto: redondear(
           rb.totalMes - ra.totalMes - (rb.facturaAgua - ra.facturaAgua),
         ),
+      }
+    },
+  },
+  {
+    nombre: 'porQueCambio',
+    descripcion:
+      'Por qué la cuota de un departamento es distinta a la del mes anterior, ya explicado: un titular, ' +
+      'el motivo principal y la lista de lo que la movió, con cuánto pesó cada cosa. Úsala SIEMPRE que ' +
+      'pregunten por qué pagan más o menos, qué subió o qué bajó. No armes tú la explicación con dos cuotas.',
+    parametros: parametrosMesDpto,
+    async ejecutar(argumentos, contexto) {
+      const mes = mesDe(argumentos as { mes?: string }, contexto)
+      const dpto = dptoDe(argumentos as { dpto?: string }, contexto)
+      if (!dpto) return { error: 'sin-departamento' }
+      const previo = mesAnterior(mes)
+      const [antes, ahora] = await Promise.all([resultadoDeMes(previo), resultadoDeMes(mes)])
+      if (!ahora.valido) return { mes, dpto, valido: false, motivo: ahora.motivoInvalido }
+      /**
+       * La explicación viene **redactada y cuadrada** de `lib/cambio.ts`: las
+       * líneas suman al céntimo la diferencia de la cuota, o no hay líneas.
+       * Antes el modelo la componía con `comparaMeses`, que habla del
+       * edificio y no del departamento, y salían frases ciertas e inútiles
+       * («el gasto del edificio bajó») o directamente falsas.
+       */
+      const texto = describirCambio(queCambio(antes.valido ? antes : null, ahora, dpto))
+      if (!texto) return { mes, nombreMes: nombreMes(mes), dpto, hayMesAnterior: false }
+      return {
+        mes,
+        nombreMes: nombreMes(mes),
+        mesAnterior: previo,
+        nombreMesAnterior: nombreMes(previo),
+        dpto,
+        hayMesAnterior: true,
+        cuotaAhora: ahora.cuotas[dpto].total,
+        cuotaAntes: antes.cuotas[dpto].total,
+        titular: texto.titular,
+        motivo: texto.motivo,
+        lineas: texto.lineas.map((l) => ({ que: l.titulo, cuanto: l.valor, detalle: l.detalle })),
+      }
+    },
+  },
+  {
+    nombre: 'explicaCuota',
+    descripcion:
+      'De qué está hecha la cuota de un departamento: el mantenimiento (su porcentaje de los gastos del ' +
+      'edificio) y su agua (sus m³ por el precio del m³), más el saldo a favor si lo hay y lo que queda ' +
+      'por transferir. Úsala cuando pregunten qué es el mantenimiento, de dónde sale un monto, cómo se ' +
+      'calcula la cuota, por qué alguien paga más que otro o si conviene gastar menos agua.',
+    parametros: parametrosMesDpto,
+    async ejecutar(argumentos, contexto) {
+      const mes = mesDe(argumentos as { mes?: string }, contexto)
+      const dpto = dptoDe(argumentos as { dpto?: string }, contexto)
+      if (!dpto) return { error: 'sin-departamento' }
+      const r = await resultadoDeMes(mes)
+      if (!r.valido) return { mes, dpto, valido: false, motivo: r.motivoInvalido }
+      const c = r.cuotas[dpto]
+      const porcentaje = DPTOS.find((d) => d.id === dpto)!.flat
+      return {
+        mes,
+        nombreMes: nombreMes(mes),
+        dpto,
+        cuota: c.total,
+        mantenimiento: {
+          monto: c.mantenimiento,
+          /**
+           * Con nombre largo a propósito. Como `flat: 11.72` el modelo lo
+           * leyó como soles y contestó «S/ 11.72 es la parte fija del agua
+           * común». Es un porcentaje, y se llama como lo que es.
+           */
+          porcentajeDelEdificioQueLeToca: porcentaje,
+          gastosQueSeRepartenEntreTodos: r.baseMant,
+          queEs:
+            'Su porcentaje de los gastos del edificio: guardianía, ascensor, luz y agua de las áreas ' +
+            'comunes, limpieza y lo demás. El porcentaje sale de la escritura y depende del tamaño del ' +
+            'departamento. El agua de las áreas comunes va aquí dentro, no en «tu agua».',
+        },
+        tuAgua: {
+          monto: c.agua,
+          m3: c.m3,
+          precioDelM3: r.precioM3,
+          queEs:
+            'Solo lo que marcó el medidor del departamento, por el precio del m³ de ese mes. El precio ' +
+            'sale de dividir la factura de SEDAPAL entre los m³ facturados. Un m³ menos son esos soles menos.',
+        },
+        saldoAFavor: c.credito > 0 ? c.credito : null,
+      }
+    },
+  },
+  {
+    nombre: 'resumenDelAnio',
+    descripcion:
+      'Los totales del año ya sumados, para no sumar a mano: cuánto costó el edificio en el año y por ' +
+      'mes, el mes más caro y el más barato con sus gastos más grandes, cuánto sumó cada concepto en el ' +
+      'año (guardianía, ascensor…), y del departamento: total pagado en cuotas, promedio, m³ de agua del ' +
+      'año y su mes de más consumo. Úsala para cualquier pregunta de «este año», «en total», «en ' +
+      'promedio», «el mes más caro» o «cuánto cuesta X al año».',
+    parametros: {
+      type: 'object',
+      properties: { dpto: { type: 'string', description: 'Departamento. Si falta, el de quien pregunta.' } },
+    },
+    async ejecutar(argumentos, contexto) {
+      const anio = contexto.mes.slice(0, 4)
+      const meses = (await mesesPublicados()).filter((m) => m.startsWith(anio))
+      const resultados = (await Promise.all(meses.map((m) => resultadoDeMes(m)))).filter((r) => r.valido)
+      if (resultados.length === 0) return { anio, mesesCerrados: 0 }
+
+      const porMes = resultados.map((r) => ({ mes: r.mesId, nombreMes: nombreMes(r.mesId), total: r.totalMes }))
+      const total = redondear(porMes.reduce((s, m) => s + m.total, 0))
+      const grandes = (mesId: MesId) =>
+        [...resultados.find((r) => r.mesId === mesId)!.gastos]
+          .filter((g) => g.monto != null)
+          .sort((a, b) => (b.monto ?? 0) - (a.monto ?? 0))
+          .slice(0, 3)
+          .map((g) => ({ concepto: g.concepto, monto: g.monto }))
+      const ordenados = [...porMes].sort((a, b) => b.total - a.total)
+      const caro = ordenados[0]!
+      const barato = ordenados[ordenados.length - 1]!
+
+      const conceptos = new Map<string, { total: number; meses: number }>()
+      for (const r of resultados) {
+        for (const g of r.gastos) {
+          if (g.monto == null) continue
+          const ya = conceptos.get(g.concepto) ?? { total: 0, meses: 0 }
+          conceptos.set(g.concepto, { total: ya.total + g.monto, meses: ya.meses + 1 })
+        }
+      }
+
+      const dpto = dptoDe(argumentos as { dpto?: string }, contexto)
+      // Lo que de verdad entró y se confirmó, que no es lo mismo que la suma
+      // de las cuotas: un mes sin pagar cuenta en una y no en la otra.
+      const pagado = dpto
+        ? (await historialDeDpto(dpto)).filas
+            .filter((f) => f.mes.startsWith(anio) && f.estado === 'confirmado')
+            .reduce((s, f) => s + (f.monto ?? f.cuota ?? 0), 0)
+        : 0
+      const delDpto = dpto ? resultados.map((r) => ({ mes: r.mesId, nombreMes: nombreMes(r.mesId), ...r.cuotas[dpto] })) : []
+      const masAgua = [...delDpto].sort((a, b) => b.m3 - a.m3)[0]
+      const cuotaMasAlta = [...delDpto].sort((a, b) => b.total - a.total)[0]
+
+      return {
+        anio,
+        mesesCerrados: resultados.length,
+        edificio: {
+          totalDelAnio: total,
+          promedioPorMes: redondear(total / resultados.length),
+          mesMasCaro: { ...caro, gastosMasGrandes: grandes(caro.mes) },
+          mesMasBarato: { ...barato, gastosMasGrandes: grandes(barato.mes) },
+          porMes,
+          porConcepto: [...conceptos.entries()]
+            .map(([concepto, v]) => ({ concepto, totalDelAnio: redondear(v.total), enCuantosMeses: v.meses }))
+            .sort((a, b) => b.totalDelAnio - a.totalDelAnio),
+        },
+        ...(dpto && masAgua && cuotaMasAlta
+          ? {
+              departamento: {
+                dpto,
+                totalEnCuotas: redondear(delDpto.reduce((s, m) => s + m.total, 0)),
+                totalPagadoConfirmado: redondear(pagado),
+                cuotaPromedio: redondear(delDpto.reduce((s, m) => s + m.total, 0) / delDpto.length),
+                cuotaMasAlta: { mes: cuotaMasAlta.mes, nombreMes: cuotaMasAlta.nombreMes, cuota: cuotaMasAlta.total },
+                aguaDelAnioM3: redondear(delDpto.reduce((s, m) => s + m.m3, 0)),
+                aguaPromedioM3: redondear(delDpto.reduce((s, m) => s + m.m3, 0) / delDpto.length),
+                aguaDelAnioEnSoles: redondear(delDpto.reduce((s, m) => s + m.agua, 0)),
+                mesDeMasAgua: { mes: masAgua.mes, nombreMes: masAgua.nombreMes, m3: masAgua.m3 },
+                porMes: delDpto.map((m) => ({ mes: m.mes, nombreMes: m.nombreMes, cuota: m.total, m3: m.m3 })),
+              },
+            }
+          : {}),
       }
     },
   },

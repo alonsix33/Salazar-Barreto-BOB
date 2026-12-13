@@ -56,9 +56,35 @@ export interface Llamada {
   ms: number
 }
 
+/**
+ * Una línea de la lista que puede acompañar a una respuesta.
+ *
+ * Existe porque hay preguntas cuya respuesta **es una lista** —en qué se fue
+ * la plata, qué movió mi cuota— y meterla en una frase la volvía ilegible:
+ * seis conceptos y seis montos separados por comas. El texto sigue siendo
+ * corto; lo que no cabe en dos frases va aquí, alineado.
+ */
+export interface FilaRespuesta {
+  etiqueta: string
+  /** Vacío si la línea es solo un nombre. */
+  valor: string
+  /** La aclaración de la línea, si la hay: va en chico, debajo del nombre. */
+  detalle?: string
+}
+
+/**
+ * El tope duro. Lo normal son ocho o menos —eso es lo que se le pide al
+ * modelo—; el margen es para cuando piden la lista completa de un mes, que en
+ * este edificio ronda los trece conceptos. Más que esto ya no es una
+ * respuesta, es una pantalla, y para eso está el enlace.
+ */
+export const MAX_FILAS = 14
+
 export interface Respuesta {
   /** Lo que se le enseña al vecino. Dos frases como mucho. */
   texto: string
+  /** La lista que acompaña al texto. Vacía casi siempre. */
+  filas: FilaRespuesta[]
   /**
    * A qué pantalla lleva la respuesta, si lleva a alguna.
    *
@@ -86,6 +112,15 @@ export type MotivoCaida =
   | 'numero-inventado'
   | 'respuesta-vacia'
   | 'respuesta-cortada'
+
+/** Los motivos en los que el modelo se intentó y falló: no hubo respuesta suya. */
+export const CAIDAS_DEL_MODELO: readonly MotivoCaida[] = [
+  'tiempo-agotado',
+  'error-del-modelo',
+  'numero-inventado',
+  'respuesta-vacia',
+  'respuesta-cortada',
+]
 
 /** Una herramienta: lo que Bob puede llamar. Nunca escribe. */
 export interface Herramienta<A = Record<string, unknown>, R = unknown> {

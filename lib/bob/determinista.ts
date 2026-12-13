@@ -26,7 +26,7 @@ import { capitalizar, enumerar } from '@/lib/formato'
 import { herramienta } from './herramientas'
 import { procedimientoPara, suenaAComo } from './procedimientos'
 import { pantallaPara, suenaAPreguntaDePantalla } from './pantallas'
-import type { Contexto, Llamada, Respuesta } from './tipos'
+import { MAX_FILAS, type Contexto, type FilaRespuesta, type Llamada, type Respuesta } from './tipos'
 
 /** Ejecuta una herramienta y deja constancia, que es de donde sale la guarda. */
 async function llamar(
@@ -66,6 +66,15 @@ function esPreguntaDeIdentidad(t: string): boolean {
 }
 
 const INTENCIONES = [
+  /**
+   * «¿Por qué pago más?». Va primera porque sus palabras se pisan con las de
+   * `comparar` («más que», «subió») y con las de `cuota`, y esas dos contestan
+   * otra cosa: el total del edificio o el monto a secas.
+   */
+  {
+    id: 'porque',
+    palabras: ['por que pago', 'porque pago', 'por que me toca', 'por que subio mi', 'por que bajo mi', 'por que mi cuota', 'pago mas', 'pago menos', 'que cambio'],
+  },
   { id: 'cuota', palabras: ['cuanto debo', 'cuanto pago', 'mi cuota', 'cuanto es', 'cuanto me toca'] },
   { id: 'agua', palabras: ['agua', 'consumo', 'm3', 'metros cubicos', 'subio el agua', 'sedapal'] },
   { id: 'pagos', palabras: ['quien falta', 'quien no ha pagado', 'quien pago', 'pagos', 'al dia'] },
@@ -131,7 +140,7 @@ export async function responderDeterminista(
 ): Promise<Omit<Respuesta, 'modo' | 'motivoCaida'>> {
   const llamadas = [...llamadasPrevias]
   const r = await redactar(texto, contexto, llamadas)
-  return { ...r, llamadas }
+  return { filas: [], ...r, llamadas }
 }
 
 /** Lo que se dice, sin el registro. Cada rama devuelve texto y adónde lleva. */
@@ -139,8 +148,35 @@ async function redactar(
   texto: string,
   contexto: Contexto,
   llamadas: Llamada[],
-): Promise<{ texto: string; lleva: Respuesta['lleva'] }> {
+): Promise<{ texto: string; lleva: Respuesta['lleva']; filas?: FilaRespuesta[] }> {
   switch (intencionDe(texto)) {
+    /**
+     * Por qué cambió la cuota. Todo viene de `porQueCambio`, que ya trae el
+     * titular, el motivo y las líneas cuadradas al céntimo: aquí solo se
+     * coloca. Es la única rama del catálogo que responde igual de bien que el
+     * modelo, porque ninguna de las dos redacta.
+     */
+    case 'porque': {
+      if (!contexto.dpto) return { texto: 'Todavía no sé en qué departamento vives. Elígelo arriba y te cuento qué cambió en tu cuota.', lleva: null }
+      const c = await llamar('porQueCambio', {}, contexto, llamadas)
+      if (c.valido === false) {
+        return { texto: 'Ese mes todavía no está cerrado, así que no hay cuota que comparar. Cuando se cierre te digo qué cambió.', lleva: null }
+      }
+      if (c.hayMesAnterior === false) {
+        return { texto: `${capitalizar(String(c.nombreMes))} es el primer mes que tengo, así que no hay con qué compararlo.`, lleva: null }
+      }
+      const lineas = c.lineas as { que: string; cuanto: string; detalle: string }[]
+      return {
+        texto: `${String(c.titular)}. ${String(c.motivo)}`.trim(),
+        filas: lineas.map((l) => ({
+          etiqueta: l.que,
+          valor: l.cuanto,
+          ...(l.detalle ? { detalle: l.detalle.replace(/\.$/, '') } : {}),
+        })),
+        lleva: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+      }
+    }
+
     /**
      * Cómo se hace algo en la app. El caso atípico del mes.
      *
@@ -382,19 +418,20 @@ async function redactar(
         return { texto: `${capitalizar(String(g.nombreMes ?? 'ese mes'))} todavía no está cerrado, así que los gastos pueden moverse. Te los cuento cuando se cierre.`, lleva: null }
       }
       const todos = g.gastos as { concepto: string; monto: number | null; porConfirmar: boolean }[]
-      const grandes = todos
-        .filter((x) => x.monto !== null)
-        .sort((a, b) => (b.monto ?? 0) - (a.monto ?? 0))
-        .slice(0, 2)
+      const conMonto = todos.filter((x) => x.monto !== null).sort((a, b) => (b.monto ?? 0) - (a.monto ?? 0))
       const porConfirmar = todos.filter((x) => x.porConfirmar).map((x) => x.concepto)
       const cola =
         porConfirmar.length > 0
           ? ` Ojo que ${enumerar(porConfirmar)} ${porConfirmar.length === 1 ? 'está' : 'están'} por confirmar.`
           : ''
+      /**
+       * Los conceptos van **en lista**, no en la frase. Antes se nombraban los
+       * dos más grandes y el resto se callaba: a «¿en qué se fue la plata?» se
+       * contestaba con un tercio de la respuesta.
+       */
       return {
-        texto:
-          `${capitalizar(String(g.nombreMes))} costó S/ ${fmt(g.total as number)} entre los siete. ` +
-          `Lo más grande fue ${grandes.map((x) => `${x.concepto} con S/ ${fmt(x.monto ?? 0)}`).join(', y después ')}.${cola}`,
+        texto: `${capitalizar(String(g.nombreMes))} costó S/ ${fmt(g.total as number)} entre los siete.${cola}`,
+        filas: conMonto.slice(0, MAX_FILAS).map((x) => ({ etiqueta: x.concepto, valor: `S/ ${fmt(x.monto ?? 0)}` })),
         lleva: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
       }
     }

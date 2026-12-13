@@ -21,10 +21,11 @@
  */
 
 import { prisma } from '@/lib/datos/prisma'
-import { responderDeterminista } from './determinista'
+import { intencionDe, responderDeterminista } from './determinista'
 import { hayClave, PlazoAgotado, RespuestaCortada, preguntarADeepseek } from './deepseek'
-import { aDosFrases, numerosInventados } from './guardas'
-import type { Contexto, Llamada, MotivoCaida, Respuesta, Turno } from './tipos'
+import { COPYS } from '@/lib/copys'
+import { aDosFrases, conFilas, numerosInventados, separarFilas } from './guardas'
+import { CAIDAS_DEL_MODELO, type Contexto, type Llamada, type MotivoCaida, type Respuesta, type Turno } from './tipos'
 
 export type { Contexto, Respuesta } from './tipos'
 
@@ -98,10 +99,25 @@ async function resolver(
 
   let llamadas: Llamada[] = []
   try {
-    const delModelo = await preguntarADeepseek(texto, contexto, historial)
+    /**
+     * El borrador se revisa **antes de darlo por terminado**, y si trae una
+     * cifra sin herramienta detrás se le dice cuál y se le deja rehacerlo una
+     * vez. Ver `revisar` en `deepseek.ts`.
+     */
+    const delModelo = await preguntarADeepseek(texto, contexto, historial, (borrador, hasta) => {
+      const partes = separarFilas(borrador)
+      const fuera = numerosInventados(conFilas(aDosFrases(partes.prosa), partes.filas), hasta)
+      if (fuera.length === 0) return null
+      return (
+        `Esa respuesta no se puede publicar: ${fuera.join(', ')} no sale de ninguna herramienta que hayas ` +
+        'llamado. Reescríbela usando solo cifras que te devolvieron. Si necesitas un total, un promedio o ' +
+        'el mes más alto, llama a resumenDelAnio en vez de calcularlo. Si el dato no existe, dilo.'
+      )
+    })
     llamadas = delModelo.llamadas
 
-    const dicho = aDosFrases(delModelo.texto)
+    const { prosa, filas } = separarFilas(delModelo.texto)
+    const dicho = aDosFrases(prosa)
     if (!dicho) return await conElCatalogo(texto, contexto, 'respuesta-vacia', llamadas)
 
     /**
@@ -110,9 +126,11 @@ async function resolver(
      * No se corrige la cifra ni se recorta la frase: se tira la respuesta
      * entera. Una respuesta con un número que no salió de ninguna herramienta
      * no tiene un error puntual —tiene un origen desconocido—, y no hay forma
-     * de saber qué otra parte de la frase salió del mismo sitio.
+     * de saber qué otra parte de la frase salió del mismo sitio. La lista se
+     * revisa igual que el texto: una cifra inventada en una fila es la misma
+     * cifra inventada.
      */
-    const inventados = numerosInventados(dicho, llamadas)
+    const inventados = numerosInventados(conFilas(dicho, filas), llamadas)
     if (inventados.length > 0) {
       console.warn('[bob] cifras sin herramienta detrás:', inventados.join(', '))
       return await conElCatalogo(texto, contexto, 'numero-inventado', llamadas)
@@ -120,9 +138,8 @@ async function resolver(
 
     return {
       texto: dicho,
-      // El enlace a la pantalla que lo demuestra lo pone el determinista, que
-      // sabe de qué se está hablando. El modelo redacta; no navega.
-      lleva: (await responderDeterminista(texto, contexto)).lleva,
+      filas,
+      lleva: llevaSegun(llamadas),
       modo: 'deepseek',
       motivoCaida: null,
       llamadas,
@@ -142,16 +159,88 @@ async function conElCatalogo(
   motivoCaida: MotivoCaida | null,
   llamadasPrevias: Llamada[] = [],
 ): Promise<Respuesta> {
+  /**
+   * **La reserva no contesta otra pregunta.**
+   *
+   * El catálogo entiende por palabras clave, y lo que no reconoce lo resuelve
+   * contando la cuota del mes. Para un «ayuda» está bien: es adelantarse. Pero
+   * cuando el modelo se cae en una pregunta concreta que el catálogo tampoco
+   * entiende —«¿cuál fue el mes más caro?»—, esa cuota es la respuesta a algo
+   * que nadie preguntó, dicha con toda la seguridad. Medido con preguntas
+   * reales, pasaba en una de cada cinco.
+   *
+   * Ahí se dice la verdad: esa no salió. Es peor que una respuesta y mejor que
+   * una respuesta equivocada.
+   */
+  if (motivoCaida && CAIDAS_DEL_MODELO.includes(motivoCaida) && esPreguntaConcreta(texto)) {
+    return {
+      texto: COPYS.bob.noSalio,
+      filas: [],
+      lleva: null,
+      modo: 'determinista',
+      motivoCaida,
+      llamadas: llamadasPrevias,
+    }
+  }
   const r = await responderDeterminista(texto, contexto, llamadasPrevias)
   return {
     // El catálogo ya escribe en dos frases, pero se pasa por la misma guarda:
     // un límite que solo se aplica a una rama no es un límite.
     texto: aDosFrases(r.texto),
+    filas: r.filas,
     lleva: r.lleva,
     modo: 'determinista',
     motivoCaida,
     llamadas: r.llamadas,
   }
+}
+
+/**
+ * Una pregunta que el catálogo no reconoce y que pide algo puntual.
+ *
+ * «Ayuda», «hola» o «no entiendo esta app» no lo son: para esas, adelantarse
+ * con el estado del pago sigue siendo lo más útil. Lo que las distingue es que
+ * no preguntan nada en particular, y eso se nota en lo cortas que son o en que
+ * dicen literalmente que no saben qué preguntar.
+ */
+export function esPreguntaConcreta(texto: string): boolean {
+  if (intencionDe(texto) !== 'nada') return false
+  const t = texto
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  if (/\b(ayuda|ayudame|ayudar|no se|no entiendo|no comprendo|hola|buenas|gracias)\b/.test(t)) return false
+  return t.split(/\s+/).filter(Boolean).length >= 4
+}
+
+/**
+ * A qué pantalla lleva la respuesta, según **lo que Bob miró**.
+ *
+ * Antes se le preguntaba al catálogo, que volvía a clasificar la pregunta por
+ * palabras clave y, cuando no la reconocía, mandaba a «Ver cómo pagar». Así
+ * una explicación del agua terminaba con un enlace para transferir. La pista
+ * buena no es la pregunta, es la herramienta: si se miró el consumo, la
+ * pantalla que lo demuestra es la del agua. Manda la última que tenga pantalla.
+ */
+const PANTALLA_DE: Record<string, NonNullable<Respuesta['lleva']>> = {
+  porQueCambio: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+  explicaCuota: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+  cuotaDe: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+  gastosDe: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+  calcularMes: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+  consumoDe: { hoja: 'agua', etiqueta: 'Ver mi consumo mes a mes' },
+  explicaLavado: { hoja: 'agua', etiqueta: 'Ver mi consumo mes a mes' },
+  historialPagos: { hoja: 'pagos', etiqueta: 'Ver mis pagos' },
+  balanceDe: { hoja: 'pagos', etiqueta: 'Ver mis pagos' },
+  datosDeLaCuenta: { hoja: 'pagar', etiqueta: 'Ver cómo pagar' },
+}
+
+export function llevaSegun(llamadas: readonly Llamada[]): Respuesta['lleva'] {
+  for (let i = llamadas.length - 1; i >= 0; i--) {
+    const destino = PANTALLA_DE[llamadas[i]!.herramienta]
+    if (destino) return destino
+  }
+  return null
 }
 
 /**
@@ -175,7 +264,8 @@ async function registrar(
         mes: contexto.mes,
         esAdmin: contexto.esAdmin,
         pregunta,
-        respuesta: respuesta.texto,
+        // Con su lista, si la lleva: lo que se audita es lo que se vio.
+        respuesta: conFilas(respuesta.texto, respuesta.filas),
         modo: respuesta.modo,
         motivoCaida: respuesta.motivoCaida,
         llamadas: respuesta.llamadas as unknown as object[],

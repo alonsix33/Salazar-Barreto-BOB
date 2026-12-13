@@ -52,6 +52,6 @@ export async function POST(peticion: Request) {
     // Las llamadas a herramienta se quedan en el servidor: al cliente le
     // interesa la respuesta, no de dónde salió cada cifra. En la tabla
     // `consulta_bob` está entero.
-    return { texto: r.texto, lleva: r.lleva }
+    return { texto: r.texto, filas: r.filas, lleva: r.lleva }
   })
 }

@@ -124,6 +124,9 @@ export class RespuestaCortada extends Error {}
  */
 const MAX_TOKENS_RESPUESTA = 1000
 
+/** Lo mínimo que tiene que quedar del plazo para pedirle al modelo que corrija. */
+const MARGEN_CORRECCION_MS = 2_500
+
 /** `true` si hay clave. Sin clave no se intenta siquiera. */
 export function hayClave(): boolean {
   return !!process.env.DEEPSEEK_API_KEY
@@ -139,6 +142,20 @@ export async function preguntarADeepseek(
   texto: string,
   contexto: Contexto,
   historial: readonly Turno[] = [],
+  /**
+   * Quien llama revisa el borrador y, si no vale, dice por qué.
+   *
+   * Devuelve `null` si el texto se puede publicar, o la corrección que hay que
+   * pedirle al modelo. **Se le da una sola oportunidad**: si el segundo intento
+   * tampoco vale, sale tal cual y `index.ts` lo descarta como siempre.
+   *
+   * Existe porque, medido con preguntas reales, una de cada cinco respuestas se
+   * tiraba entera por una cifra que el modelo había sumado o promediado a mano
+   * —correcta, pero sin herramienta detrás—, y el vecino recibía la respuesta
+   * del catálogo a otra pregunta. Decirle cuál es la cifra y dejarle rehacerla
+   * cuesta un par de segundos y casi siempre lo arregla.
+   */
+  revisar?: (texto: string, llamadas: Llamada[]) => string | null,
 ): Promise<{ texto: string; llamadas: Llamada[] }> {
   const clave = process.env.DEEPSEEK_API_KEY
   if (!clave) throw new SinClave('Falta DEEPSEEK_API_KEY.')
@@ -164,11 +181,22 @@ export async function preguntarADeepseek(
     { role: 'user', content: texto },
   ]
 
+  let corregido = false
   for (let vuelta = 0; vuelta < MAX_VUELTAS; vuelta++) {
     const respuesta = await pedir(mensajes, clave, limite, vuelta === MAX_VUELTAS - 1)
     const pedidas = respuesta.tool_calls ?? []
     if (pedidas.length === 0) {
-      return { texto: (respuesta.content ?? '').trim(), llamadas }
+      const borrador = (respuesta.content ?? '').trim()
+      const correccion = !corregido && borrador && revisar ? revisar(borrador, llamadas) : null
+      // Sin tiempo para otra vuelta no se intenta: mejor la reserva que un
+      // vecino mirando tres puntos hasta que salte el plazo.
+      if (!correccion || limite - Date.now() < MARGEN_CORRECCION_MS || vuelta === MAX_VUELTAS - 1) {
+        return { texto: borrador, llamadas }
+      }
+      corregido = true
+      mensajes.push({ role: 'assistant', content: borrador })
+      mensajes.push({ role: 'user', content: correccion })
+      continue
     }
     mensajes.push({ role: 'assistant', content: respuesta.content ?? null, tool_calls: pedidas })
     for (const p of pedidas) {
