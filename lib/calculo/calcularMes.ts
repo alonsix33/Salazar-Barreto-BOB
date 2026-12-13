@@ -22,7 +22,7 @@ import {
 } from './constantes'
 import { esMesId } from './mes'
 import { repartir } from './reparto'
-import { round2 } from './redondeo'
+import { round2, round3 } from './redondeo'
 import { revisarEntradas, revisarResultado, sumarMontos } from './sanidad'
 import type {
   CuotaDpto,
@@ -159,7 +159,14 @@ export function calcularMes(entradasCrudas: EntradasMes, ovCruda: Overrides = {}
   // Dividir entre los m³ facturados: sin ellos no hay precio por m³.
   // `Number.isFinite` además de `> 0`: `Infinity > 0` es verdadero y se colaba,
   // dejando `montoComun` en NaN dentro de un resultado marcado como válido.
-  if (!(Number.isFinite(rec.aguaM3) && rec.aguaM3 > 0)) {
+  //
+  // Y `round3(…) > 0` en vez de `> 0` a secas: el medidor lee milésimas de m³,
+  // así que un recibo que redondeado a milésimas da cero no trae agua. Con
+  // `> 0` pasaban números como 5.5e-311, que dan un precio por m³ finito —y por
+  // eso esquivaban la guarda de más abajo— pero tan grande que al multiplicarlo
+  // el mes salía con cuotas `Infinity`. Lo encontró la batería, con la semilla
+  // 399248347.
+  if (!(Number.isFinite(rec.aguaM3) && round3(rec.aguaM3) > 0)) {
     return invalido(
       mesId,
       rec,

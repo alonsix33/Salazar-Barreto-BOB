@@ -316,6 +316,34 @@ describe('batería · el motor aguanta cualquier entrada', () => {
     )
   })
 
+  /**
+   * Los casos que la batería encontró al azar, fijados.
+   *
+   * La batería sortea sus entradas, así que un hueco que encuentra hoy puede no
+   * volver a salir en mil corridas. Lo que encuentre se copia aquí, con la
+   * cifra exacta, para que deje de depender de la suerte.
+   */
+  it.each([
+    ['el positivo más pequeño que existe', 5e-324],
+    ['un denormal que da un precio finito pero desbordante', 5.5626846462684e-311],
+    ['menos de media milésima de m³', 0.0004],
+  ])('m³ del recibo casi cero (%s): el mes es inválido, no infinito', (_, aguaM3) => {
+    const cero = Object.fromEntries(DPTO_IDS.map((id) => [id, 0])) as Lecturas
+    const entradas: EntradasMes = {
+      mesId: '2026-05' as MesId,
+      recibo: { aguaM3: 0, aguaMonto: 0.005, luz: 0, descuento: null },
+      lecturas: {},
+      lecturasAnteriores: { ...cero, '101': 0.015 },
+      fijos: FIJOS.map((f) => ({ ...f, monto: null })),
+      extras: [],
+      lavadoM3: 0,
+    }
+    const r = calcularMes(entradas, { recibo: { aguaM3 }, lecturas: cero })
+    expect(r.valido).toBe(false)
+    expect(invariantes(r)).toEqual([])
+    expect(Number.isFinite(r.precioM3)).toBe(true)
+  })
+
   it('nunca lanza una excepción, pase lo que pase', () => {
     fc.assert(
       fc.property(entradasArb(), overridesArb(), (entradas, ov) => {
