@@ -152,8 +152,8 @@ const COMBINACIONES: {
    * las tres, así que no empeora nada.
    */
   { texto: token('gris'), fondo: token('neutro-apenas'), uso: 'píldora nada que pagar', minimo: 4.5, esperado: 4.28, cumpleAA: false },
-  { texto: token('gris'), fondo: token('neutro-suave'), uso: 'píldora en verificación', minimo: 4.5, esperado: 4.02, cumpleAA: false },
-  { texto: token('ambar'), fondo: token('ambar-suave'), uso: 'píldora sin registrar', minimo: 4.5, esperado: 3.05, cumpleAA: false },
+  { texto: token('agua-texto'), fondo: token('agua-suave'), uso: 'píldora en verificación', minimo: 4.5, esperado: 6.68, cumpleAA: true },
+  { texto: token('terra-texto'), fondo: token('ambar-suave'), uso: 'píldora pendiente', minimo: 4.5, esperado: 6.52, cumpleAA: true },
   // ── Las mismas píldoras, sobre el bloque noche
   { texto: token('verde-claro'), fondo: token('pildora-dia'), uso: 'píldora al día sobre noche', minimo: 4.5, esperado: 7.35, cumpleAA: true, base: leerColor(token('noche')) },
   { texto: token('sobre-noche-cuerpo'), fondo: token('sobre-noche-boton'), uso: 'píldora nada que pagar sobre noche', minimo: 4.5, esperado: 7.61, cumpleAA: true, base: leerColor(token('noche')) },
@@ -204,15 +204,15 @@ describe('contraste · cada combinación de 02 §1, medida', () => {
 
   /**
    * El color nunca es el único portador de información (`02` §8), y por eso
-   * estas cifras no dejan a nadie fuera: los estados llevan texto —`AL DÍA`,
-   * `SIN REGISTRAR`— además de color.
+   * estas cifras no dejan a nadie fuera: los estados llevan texto —`Pagado`,
+   * `Pendiente`— además de color.
    */
   it('la regla que salva a las píldoras: llevan texto además de color', () => {
     const copys = fs.readFileSync(
       path.resolve(import.meta.dirname, '../copys.ts'),
       'utf8',
     )
-    for (const etiqueta of ['Al día', 'Sin registrar', 'En verificación']) {
+    for (const etiqueta of ['Pagado', 'Pendiente', 'En verificación']) {
       expect(copys, `la píldora ${etiqueta} tiene que tener texto`).toContain(etiqueta)
     }
   })

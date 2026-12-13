@@ -21,7 +21,9 @@ export function Paso0({ nombreMes, avanzar }: PropsPaso) {
       <ul className="cierre-lista">
         {COPYS.cierre.necesitas.map((n, i) => (
           <li key={n.que} className={`cierre-necesita ${i < 2 ? 'cierre-necesita-linea' : ''}`}>
-            <span className={`cierre-marca cierre-marca-${i}`} aria-hidden="true" />
+            <span className="cierre-marca tipo-contexto-mini" aria-hidden="true">
+              {i + 1}
+            </span>
             <span className="min-w-0">
               <span className="tipo-cuerpo-lista block">{n.que}</span>
               <span className="tipo-contexto-chico block text-gris cierre-necesita-nota">{n.cuando}</span>

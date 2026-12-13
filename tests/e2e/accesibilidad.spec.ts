@@ -57,9 +57,9 @@ function describir(malas: readonly Result[]): string {
 
 const PANTALLAS = [
   { ruta: '/', nombre: 'Inicio', admin: false },
-  { ruta: '/mes', nombre: 'El mes', admin: false },
-  { ruta: '/mi-departamento', nombre: 'Mi departamento', admin: false },
-  { ruta: '/historial', nombre: 'Historial', admin: false },
+  { ruta: '/edificio', nombre: 'Edificio', admin: false },
+  { ruta: '/edificio/anio', nombre: 'Edificio, todo el año', admin: false },
+  { ruta: '/mis-pagos', nombre: 'Mis pagos', admin: false },
   { ruta: '/avisos', nombre: 'Avisos', admin: false },
   { ruta: '/admin', nombre: 'Administración', admin: true },
 ]
@@ -127,10 +127,13 @@ test.describe('axe-core · las hojas', () => {
     admin: boolean
     dpto?: string
   }[] = [
-    { ruta: '/', boton: /¿Cómo se calculó\?/, nombre: 'El cálculo', admin: false },
-    { ruta: '/mi-departamento', boton: /Cómo pagar/, nombre: 'Cómo pagar', admin: false, dpto: '501' },
-    { ruta: '/mi-departamento', boton: /Historial de pagos/, nombre: 'Historial de pagos', admin: false },
-    { ruta: '/mi-departamento', boton: /Tu consumo de agua/, nombre: 'Consumo de agua', admin: false },
+    { ruta: '/', boton: /¿Por qué este monto\?/, nombre: 'El cálculo', admin: false, dpto: '501' },
+    { ruta: '/', boton: /Pagar mi cuota/, nombre: 'Cómo pagar', admin: false, dpto: '501' },
+    { ruta: '/', boton: /Ver mi constancia/, nombre: 'La constancia', admin: false },
+    { ruta: '/edificio', boton: /Ver los \d+ gastos|Ver el gasto/, nombre: 'Los gastos del mes', admin: false },
+    { ruta: '/edificio', boton: /Cómo se repartió entre los siete/, nombre: 'El reparto', admin: false },
+    { ruta: '/mis-pagos', boton: /Ver mis lecturas/, nombre: 'Consumo de agua', admin: false },
+    { ruta: '/mis-pagos', boton: /Ajustes/, nombre: 'Ajustes', admin: false },
     { ruta: '/admin', boton: /Empezar |Seguir con /, nombre: 'El cierre del mes', admin: true },
     { ruta: '/admin', boton: /Corregir/, nombre: 'Corregir un mes', admin: true },
     { ruta: '/admin', boton: /lavado de vehículo/, nombre: 'Cargos y créditos', admin: true },
@@ -140,7 +143,7 @@ test.describe('axe-core · las hojas', () => {
   for (const { ruta, boton, nombre, admin, dpto } of HOJAS) {
     test(nombre, async ({ page }) => {
       if (dpto) {
-        // «Cómo pagar» y «Ya pagué» solo salen si el pago está **sin registrar**:
+        // «Pagar mi cuota» y «¿Por qué este monto?» solo salen si el pago está **pendiente**:
         // a quien ya avisó no se le sigue pidiendo lo que dijo que hizo. En la
         // semilla, el 401 tiene junio confirmado y el 501 no ha avisado.
         await page.context().addCookies([
@@ -190,13 +193,14 @@ test.describe('se puede recorrer solo con el teclado', () => {
 
     // Los controles que tienen que estar al alcance del teclado desde Inicio.
     const texto = alcanzados.join(' | ')
-    expect(texto, 'el cálculo de la cuota').toMatch(/cómo se calculó/i)
-    expect(texto, 'la navegación inferior').toMatch(/el mes|mi depa|historial/i)
+    expect(texto, 'la acción de la tarjeta de la cuota').toMatch(/ver mi constancia|pagar mi cuota/i)
+    expect(texto, 'la navegación inferior').toMatch(/edificio/i)
+    expect(texto, 'la navegación inferior').toMatch(/mis pagos/i)
   })
 
   test('con una hoja abierta, el foco no se escapa detrás', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: /¿Cómo se calculó\?/ }).first().click()
+    await page.getByRole('button', { name: /Ver mi constancia/ }).first().click()
     const hoja = page.getByRole('dialog')
     await expect(hoja).toBeVisible()
 
@@ -215,7 +219,7 @@ test.describe('se puede recorrer solo con el teclado', () => {
 
   test('Escape cierra la hoja', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('button', { name: /¿Cómo se calculó\?/ }).first().click()
+    await page.getByRole('button', { name: /Ver mi constancia/ }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -319,10 +323,12 @@ test.describe('lo que se anuncia a un lector de pantalla', () => {
     await page.context().addCookies([
       { name: 'sb_dpto', value: '501', domain: 'localhost', path: '/' },
     ])
-    await page.goto('/mi-departamento')
-    await page.getByRole('button', { name: /Ya pagué/ }).first().click()
+    await page.goto('/')
+    await page.getByRole('button', { name: /Pagar mi cuota/ }).first().click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await page.getByRole('button', { name: /Ya transferí, avisar/ }).click()
+    // Dos pasos, a propósito: primero los datos, después la confirmación.
+    await page.getByRole('button', { name: /Ya transferí/ }).click()
+    await page.getByRole('button', { name: /Avisar que ya pagué/ }).click()
 
     const region = page.locator('[role="status"][aria-live="polite"]').last()
     await expect(region).toContainText(/en verificación/i)
@@ -442,9 +448,9 @@ async function noSeDesbordaNiSeRecorta(page: Page, nombre: string) {
 test.describe('con el texto del sistema al doble', () => {
   for (const { ruta, nombre } of [
     { ruta: '/', nombre: 'Inicio' },
-    { ruta: '/mes', nombre: 'El mes' },
-    { ruta: '/mi-departamento', nombre: 'Mi departamento' },
-    { ruta: '/historial', nombre: 'Historial' },
+    { ruta: '/edificio', nombre: 'Edificio' },
+    { ruta: '/edificio/anio', nombre: 'Edificio, todo el año' },
+    { ruta: '/mis-pagos', nombre: 'Mis pagos' },
   ]) {
     test(`${nombre} no se desborda ni se recorta`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 })

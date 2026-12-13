@@ -2,29 +2,32 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { COPYS } from '@/lib/copys'
 import { Avatar } from './Avatar'
 import { useHoja } from './hojas/Hojas'
 
 /**
- * La navegación inferior. `02` §4.7.
+ * La barra de abajo: tres pestañas con su nombre escrito, y Bob aparte.
  *
- * Píldora noche de 62px con cuatro destinos, y **separado por 10px**, el círculo
- * de Bob. Bob no es un quinto destino: es una acción, y por eso está fuera de la
- * píldora.
+ * Eran cuatro iconos sin texto. Un icono solo hay que aprenderlo, y a quien
+ * abre la app una vez al mes no se le queda: el nombre debajo cuesta doce
+ * píxeles y ahorra adivinar.
  *
- * Son enlaces de verdad (`<Link>`), no `div` con `onClick`: así el botón atrás
- * del sistema funciona y se puede tabular.
+ * `prefetch` explícito: las tres son destinos seguros, así que Next las trae
+ * en cuanto la barra aparece y el cambio de pestaña es inmediato.
  */
-
 const DESTINOS = [
-  { href: '/', etiqueta: 'Inicio', icono: ['M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'] },
+  { href: '/', etiqueta: COPYS.nav.inicio, icono: ['M4 10.5 12 4l8 6.5V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z', 'M10 20.5v-5h4v5'] },
   {
-    href: '/mes',
-    etiqueta: 'El mes',
-    icono: ['M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M3 10h18M8 3v4M16 3v4'],
+    href: '/edificio',
+    etiqueta: COPYS.nav.edificio,
+    icono: ['M6 20.5V5.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5v15', 'M4 20.5h16M10 8.5h.01M14 8.5h.01M10 12.5h.01M14 12.5h.01M10.5 20.5v-4h3v4'],
   },
-  { href: '/mi-departamento', etiqueta: 'Mi departamento', icono: ['M5 21V6l7-3 7 3v15', 'M9 21v-5h6v5'] },
-  { href: '/historial', etiqueta: 'Historial', icono: ['M4 19V9M10 19V5M16 19v-6M22 19h-20'] },
+  {
+    href: '/mis-pagos',
+    etiqueta: COPYS.nav.misPagos,
+    icono: ['M7 3.5h10v17l-2.5-1.5-2.5 1.5-2.5-1.5L7 20.5z', 'M10 8.5h4M10 12.5h4'],
+  },
 ] as const
 
 export function NavInferior() {
@@ -40,42 +43,21 @@ export function NavInferior() {
             <Link
               key={d.href}
               href={d.href}
-              /**
-               * Por defecto Next.js solo precarga el esqueleto de una ruta
-               * dinámica, no sus datos —los cuatro destinos pegan contra
-               * Postgres—, así que tocar la pestaña disparaba la consulta
-               * recién en ese momento. Con solo cuatro destinos fijos, sin
-               * costo real de precargar los cuatro enteros, `prefetch` trae
-               * los datos de verdad en cuanto la barra entra en pantalla —
-               * casi siempre, porque está fija abajo— para que tocar se
-               * sienta instantáneo en vez de disparar la espera recién ahí.
-               */
               prefetch={true}
-              aria-label={d.etiqueta}
               aria-current={activo ? 'page' : undefined}
-              className={`nav-destino ${activo ? 'bg-sobre-noche-activo' : ''}`}
+              className={`nav-destino ${activo ? 'nav-destino-activo' : ''}`}
             >
-              <svg
-                width="19"
-                height="19"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className={activo ? 'text-sobre-noche' : 'text-sobre-noche-terciario'}
-                aria-hidden="true"
-              >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 {d.icono.map((p, i) => (
                   <path key={i} d={p} />
                 ))}
               </svg>
+              <span className="tipo-nav">{d.etiqueta}</span>
             </Link>
           )
         })}
       </div>
-      <button type="button" onClick={() => abrir('bob')} className="nav-bob" aria-label="Preguntar a Bob">
+      <button type="button" onClick={() => abrir('bob')} className="nav-bob" aria-label={COPYS.nav.bob}>
         <Avatar tamano="nav" invertido />
       </button>
     </nav>

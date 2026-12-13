@@ -226,7 +226,7 @@ const PANTALLA_DE: Record<string, NonNullable<Respuesta['lleva']>> = {
   porQueCambio: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
   explicaCuota: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
   cuotaDe: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
-  gastosDe: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
+  gastosDe: { hoja: 'gastos', etiqueta: 'Ver todos los gastos' },
   calcularMes: { hoja: 'calculo', etiqueta: 'Ver de dónde sale cada monto' },
   consumoDe: { hoja: 'agua', etiqueta: 'Ver mi consumo mes a mes' },
   explicaLavado: { hoja: 'agua', etiqueta: 'Ver mi consumo mes a mes' },

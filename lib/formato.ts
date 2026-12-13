@@ -64,3 +64,21 @@ export function haceCuanto(iso: string, ahora = Date.now()): string {
   const meses = Math.floor(dias / 30)
   return meses === 1 ? 'hace un mes' : `hace ${meses} meses`
 }
+
+/**
+ * Un número de cuenta o un CCI, partido en grupos para poder leerlo y
+ * compararlo con el de la app del banco. Veinte dígitos seguidos no los revisa
+ * nadie.
+ *
+ * Solo se agrupa lo que tiene el largo esperado: catorce dígitos es una cuenta
+ * del BCP (`194 1729 9815 059`), veinte es un CCI (`002 194 117299815059 99`:
+ * banco, oficina, cuenta y dígitos de control). Cualquier otra cosa se enseña
+ * tal cual, que es mejor que agruparla mal.
+ */
+export function agruparCuenta(numero: string): string {
+  const d = numero.replace(/[\s-]/g, '')
+  if (!/^\d+$/.test(d)) return numero
+  if (d.length === 14) return `${d.slice(0, 3)} ${d.slice(3, 7)} ${d.slice(7, 11)} ${d.slice(11)}`
+  if (d.length === 20) return `${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 18)} ${d.slice(18)}`
+  return numero
+}

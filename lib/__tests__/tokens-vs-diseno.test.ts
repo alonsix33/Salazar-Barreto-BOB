@@ -125,19 +125,32 @@ describe('02 §3 · los radios y las sombras', () => {
   })
 })
 
-describe('02 §2 · las tres familias tipográficas', () => {
-  it('son Syne, DM Sans y JetBrains Mono, y ninguna más', () => {
-    expect(tema).toMatch(/--font-titulo:\s*var\(--fuente-syne\)/)
-    expect(tema).toMatch(/--font-cuerpo:\s*var\(--fuente-dm-sans\)/)
-    expect(tema).toMatch(/--font-mono:\s*var\(--fuente-jetbrains-mono\)/)
-    expect([...tema.matchAll(/--font-[a-z-]+:/g)]).toHaveLength(3)
+/*
+ * El rediseño de 2026 cambió la tipografía a propósito: una sola familia
+ * (Geist) y una serif para las frases grandes. El documento del mockup sigue
+ * describiendo la anterior, así que esto ya no se compara contra él: fija la
+ * decisión nueva.
+ */
+describe('la tipografía del rediseño', () => {
+  it('es Geist para todo y una serif para las frases, y ninguna más', () => {
+    expect(tema).toMatch(/--font-titulo:\s*var\(--fuente-geist\)/)
+    expect(tema).toMatch(/--font-cuerpo:\s*var\(--fuente-geist\)/)
+    expect(tema).toMatch(/--font-cifra:\s*var\(--fuente-geist\)/)
+    expect(tema).toMatch(/--font-frase:\s*var\(--fuente-instrument-serif\)/)
+    expect([...tema.matchAll(/--font-[a-z-]+:/g)]).toHaveLength(4)
   })
 
-  it('el sello visual de la app está definido: mono 10px, .16em, mayúsculas', () => {
-    const bloque = css.slice(css.indexOf('@utility tipo-etiqueta-seccion'))
-    expect(bloque).toMatch(/font:\s*500 10px\/1 var\(--font-mono\)/)
-    expect(bloque).toMatch(/letter-spacing:\s*0\.16em/)
-    expect(bloque).toMatch(/text-transform:\s*uppercase/)
+  it('las etiquetas ya no van en mayúsculas ni con letra de terminal', () => {
+    const desde = css.indexOf('@utility tipo-etiqueta-seccion')
+    const bloque = css.slice(desde, css.indexOf('}', desde))
+    expect(bloque).toMatch(/var\(--font-cuerpo\)/)
+    expect(bloque).not.toMatch(/text-transform:\s*uppercase/)
+    expect(bloque).not.toMatch(/letter-spacing/)
+  })
+
+  it('las cifras alinean en columna', () => {
+    const desde = css.indexOf('@utility tipo-monto-lista')
+    expect(css.slice(desde, css.indexOf('}', desde))).toMatch(/tabular-nums/)
   })
 })
 

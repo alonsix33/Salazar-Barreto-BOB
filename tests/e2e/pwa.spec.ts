@@ -111,7 +111,7 @@ test.describe('el manifiesto y los iconos', () => {
    * service worker que funciona de uno cuyo manejador de `fetch` está vacío.
    */
   test('el service worker sirve de la caché lo ya visitado', async ({ page, context }) => {
-    await page.goto('/mes')
+    await page.goto('/edificio')
     await page.waitForLoadState('networkidle')
     await page.evaluate(() => navigator.serviceWorker.ready)
     // La **primera** visita de todas no queda guardada: cuando llegó, el service
@@ -124,7 +124,7 @@ test.describe('el manifiesto y los iconos', () => {
     /**
      * Se recarga **la navegación**, no un `fetch` suelto.
      *
-     * Un `fetch('/mes/2026-06')` desde la página no tiene `mode: 'navigate'`, así
+     * Un `fetch('/edificio/2026-06')` desde la página no tiene `mode: 'navigate'`, así
      * que el manejador de navegaciones del service worker ni lo mira: se va a la
      * red y falla. La comprobación de verdad es que la pantalla vuelva a salir
      * con la red cortada, y que la respuesta venga **marcada** como guardada,
@@ -138,7 +138,7 @@ test.describe('el manifiesto y los iconos', () => {
 
     await context.setOffline(true)
     await page.reload()
-    await expect(page.getByText('Costó mantener el edificio')).toBeVisible()
+    await expect(page.getByText('Mantener el edificio costó')).toBeVisible()
     await context.setOffline(false)
 
     expect(marcas.length, 'la respuesta tiene que venir marcada como guardada').toBeGreaterThan(0)

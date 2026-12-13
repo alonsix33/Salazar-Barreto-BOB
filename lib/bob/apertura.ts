@@ -19,6 +19,7 @@ import { describirCambio } from '@/lib/cambio'
 import { COPYS } from '@/lib/copys'
 import { pagosDe, resultadoDeMes } from '@/lib/datos/mes'
 import { balanceDelDpto } from '@/lib/datos/meses'
+import { porTransferir } from '@/lib/pago'
 import { estadoCuota } from '@/lib/estados'
 import type { Contexto, Respuesta } from './tipos'
 
@@ -67,7 +68,7 @@ export async function aperturaDeBob(contexto: Contexto): Promise<Apertura | null
    * de verdad es menos que la cuota; si es más, hay meses anteriores sin pagar
    * y eso no se resume en una frase de bienvenida.
    */
-  const toca = Math.round(-balance * 100) / 100
+  const toca = porTransferir(balance, cuota, estado)?.monto ?? 0
   const texto = toca > 0 && toca < cuota ? T.conSaldo(nombre, fmt(cuota), fmt(toca)) : T.sinRegistrar(nombre, fmt(cuota))
   return { texto, cambio, lleva: { hoja: 'pagar', etiqueta: 'Ver cómo pagar' }, sugeridas: COPYS.bob.sugeridasPorPagar }
 }

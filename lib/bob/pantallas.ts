@@ -4,7 +4,7 @@
  * Pedido del usuario: si alguien pregunta por la app en sí —«¿qué hay en Mi
  * departamento?», «no entiendo la pantalla de Historial»—, Bob debería saber
  * responder eso también, no solo cifras. Esto es la parte de la app que
- * cualquier vecino puede ver, sin PIN: los cuatro destinos de la barra
+ * cualquier vecino puede ver, sin PIN: los tres destinos de la barra
  * inferior, más las hojas que Bob mismo enlaza en `lleva`. El panel de
  * administración y sus hojas —cierre, corregir, exportar, cargos— no están
  * aquí a propósito: piden PIN, y explicarlas a quien no administra no ayuda a
@@ -30,25 +30,45 @@ export const PANTALLAS: readonly Pantalla[] = [
     clave: 'inicio',
     seDiceAsi: ['inicio', 'la pantalla principal', 'la portada', 'la primera pantalla'],
     queEs:
-      'Tu cuota del mes con su desglose, si ya pagaste, tu consumo de agua, en qué se gastó, cómo va el ' +
-      'fondo común, y los siete departamentos de un vistazo.',
+      'Tu cuota del mes y el botón para pagarla, por dónde va tu pago, y el mes en corto: qué cambió frente ' +
+      'al anterior, tu agua, cuántos ya pagaron y cuánto hay en la cuenta del edificio.',
   },
   {
-    clave: 'el-mes',
-    seDiceAsi: ['el mes', 'la pestana el mes', 'la pestana del mes'],
-    queEs: 'El mes entero calculado: el total del edificio, la factura de agua, las siete cuotas y los pagos recibidos.',
-  },
-  {
-    clave: 'mi-departamento',
-    seDiceAsi: ['mi departamento', 'mi depa', 'mi dpto'],
-    queEs: 'Lo tuyo: tu balance, cómo pagar, tu historial de pagos del año y tu consumo de agua mes a mes.',
-  },
-  {
-    clave: 'historial',
-    seDiceAsi: ['el historial', 'la pestana de historial', 'la pestana historial'],
+    // «El mes» e «Historial» eran dos pestañas y ahora son esta: quien las
+    // busque por el nombre de antes tiene que llegar aquí.
+    clave: 'edificio',
+    seDiceAsi: [
+      'edificio',
+      'la pestana edificio',
+      'la pestana del edificio',
+      'el mes',
+      'la pestana el mes',
+      'la pestana del mes',
+      'el historial',
+      'la pestana de historial',
+      'la pestana historial',
+      'todo el ano',
+    ],
     queEs:
-      'Los meses anteriores, desde que los siete se autoadministran: la cuenta y el consumo de agua del ' +
-      'edificio, mes a mes.',
+      'Lo que es de los siete: cuánto costó mantener el edificio, quién ya pagó, en qué se gastó, el agua, ' +
+      'cómo se repartió y cuánto hay guardado. Se ve por mes o todo el año junto.',
+  },
+  {
+    // Antes «Mi departamento». Lo de los avisos del teléfono y cambiar de
+    // departamento está detrás del engranaje.
+    clave: 'mis-pagos',
+    seDiceAsi: [
+      'mis pagos',
+      'la pestana mis pagos',
+      'mi historial de pagos',
+      'ver mis pagos',
+      'mi departamento',
+      'mi depa',
+      'mi dpto',
+    ],
+    queEs:
+      'Tu historia: tu cuota mes a mes, por qué cambió frente al mes anterior, tu agua y cada pago con su ' +
+      'constancia. El engranaje de arriba guarda los avisos del teléfono y cambiar de departamento.',
   },
   {
     clave: 'avisos',
@@ -74,11 +94,6 @@ export const PANTALLAS: readonly Pantalla[] = [
     queEs: 'Tu consumo de agua mes a mes, con tu promedio del año.',
   },
   {
-    clave: 'mis-pagos',
-    seDiceAsi: ['mis pagos', 'mi historial de pagos', 'ver mis pagos'],
-    queEs: 'Tu historial de pagos del año: cuáles están al día y cuáles todavía en verificación.',
-  },
-  {
     clave: 'como-pagar',
     seDiceAsi: [
       'como pagar',
@@ -89,7 +104,9 @@ export const PANTALLAS: readonly Pantalla[] = [
       'los datos para pagar',
       'la cuenta para depositar',
     ],
-    queEs: 'Los datos para depositar, y el botón para avisar que ya pagaste en cuanto transfieras.',
+    queEs:
+      'Dos pasos: los datos para transferir —el monto, la cuenta y el CCI, cada uno con su botón de copiar— ' +
+      'y el aviso de que ya pagaste.',
   },
 ]
 

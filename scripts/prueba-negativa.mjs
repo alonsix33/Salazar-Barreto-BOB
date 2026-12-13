@@ -92,6 +92,22 @@ const DEFECTOS = [
     '  const porConcepto = new Map<string, T>()\n  for (const f of fijos) if (f.vigenteDesde <= mes && !porConcepto.has(f.concepto)) porConcepto.set(f.concepto, f)'],
   ['datos/filas.ts', 'repartir un gasto entre los siete ignorando a los participantes',
     '        participantes: e.participantes as DptoId[],', '        participantes: [] as DptoId[],'],
+  ['calculo/calcularMes.ts', 'aceptar un recibo con m³ que redondean a cero',
+    'if (!(Number.isFinite(rec.aguaM3) && round3(rec.aguaM3) > 0)) {',
+    'if (!(Number.isFinite(rec.aguaM3) && rec.aguaM3 > 0)) {'],
+  /**
+   * Lo que el vecino va a teclear en su banco (`pago.ts`), y cómo se le enseña
+   * la cuenta. Un error aquí no descuadra ningún mes: hace que alguien deposite
+   * otra cifra, o a otra cuenta.
+   */
+  ['pago.ts', 'pedir la cuota entera a quien trae saldo a favor',
+    'const monto = Math.max(0, round2(-balance))', 'const monto = cuota'],
+  ['pago.ts', 'ofrecer transferir a quien ya está al día',
+    "if (estado !== 'sin-registrar' && estado !== 'falta-parte') return null", 'if (false) return null'],
+  ['agua.ts', 'anunciar como cambio una diferencia mínima de agua',
+    'if (Math.abs(diferencia) <= PARECIDO) return', 'if (false) return'],
+  ['formato.ts', 'comerse un dígito del CCI al agruparlo',
+    '${d.slice(6, 18)} ${d.slice(18)}`', '${d.slice(6, 18)} ${d.slice(19)}`'],
 ]
 
 function correrSuite() {

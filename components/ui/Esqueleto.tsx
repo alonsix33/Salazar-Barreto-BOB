@@ -16,23 +16,40 @@
  *  - **Se queda quieto si el sistema lo pide.** Con `prefers-reduced-motion` no
  *    late: se ve el mismo gris, sin animación.
  */
-export function Esqueleto({ filas = 4, conNav = true }: { filas?: number; conNav?: boolean }) {
+export function Esqueleto({
+  filas = 4,
+  conNav = true,
+  forma = 'inicio',
+}: {
+  filas?: number
+  conNav?: boolean
+  /** Cada pestaña carga con su propia silueta: lo fijo ya está en su sitio y solo esperan las cifras. */
+  forma?: 'inicio' | 'edificio' | 'lista'
+}) {
   return (
-    <div
-      className={`pantalla scroll-limpio${conNav ? ' con-nav' : ''}`}
-      role="status"
-      aria-live="polite"
-    >
+    <div className={`pantalla scroll-limpio${conNav ? ' con-nav' : ''}`} role="status" aria-live="polite">
       <span className="sr-only">Cargando…</span>
-      <div className="esqueleto-cabecera">
-        <span className="esqueleto-bloque esqueleto-titulo" />
-        <span className="esqueleto-bloque esqueleto-subtitulo" />
+      <div className="cabecera esqueleto-cabecera-nueva">
+        <span className="esqueleto-bloque esqueleto-sobre" />
+        <span className="esqueleto-bloque esqueleto-titulo-nuevo" />
       </div>
-      <span className="esqueleto-bloque esqueleto-tarjeta" />
-      <div className="esqueleto-lista">
-        {Array.from({ length: filas }, (_, i) => (
-          <span key={i} className="esqueleto-bloque esqueleto-fila" />
-        ))}
+      <div className="columna">
+        {forma === 'edificio' && <span className="esqueleto-bloque esqueleto-segmentado" />}
+        {forma !== 'lista' && <span className="esqueleto-bloque esqueleto-carta esqueleto-carta-alta" />}
+        <div className="tarjeta tarjeta-lista">
+          {Array.from({ length: filas }, (_, i) => (
+            <span key={i} className="fila esqueleto-fila-nueva">
+              <span className="esqueleto-bloque esqueleto-linea" />
+              <span className="esqueleto-bloque esqueleto-linea-corta" />
+            </span>
+          ))}
+        </div>
+        {forma === 'inicio' && (
+          <div className="dos-tarjetas">
+            <span className="esqueleto-bloque esqueleto-carta" />
+            <span className="esqueleto-bloque esqueleto-carta" />
+          </div>
+        )}
       </div>
     </div>
   )

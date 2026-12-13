@@ -29,14 +29,9 @@ const ALTURAS = [844, 560, 1133]
  */
 const PANTALLAS = [
   { ruta: '/', nombre: 'Inicio', centinela: /Tu cuota de/, admin: false },
-  { ruta: '/mes', nombre: 'El mes', centinela: /Costó mantener el edificio/, admin: false },
-  {
-    ruta: '/mi-departamento',
-    nombre: 'Mi departamento',
-    centinela: /Tu historia en el edificio/,
-    admin: false,
-  },
-  { ruta: '/historial', nombre: 'Historial', centinela: /Mes a mes/, admin: false },
+  { ruta: '/edificio', nombre: 'Edificio', centinela: /Mantener el edificio costó/, admin: false },
+  { ruta: '/edificio/anio', nombre: 'Edificio, todo el año', centinela: /Mes a mes/, admin: false },
+  { ruta: '/mis-pagos', nombre: 'Mis pagos', centinela: /Tu cuota, mes a mes/, admin: false },
   { ruta: '/avisos', nombre: 'Avisos', centinela: /Todo lo que se movió/, admin: false },
   {
     ruta: '/admin',

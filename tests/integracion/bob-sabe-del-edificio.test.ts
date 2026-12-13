@@ -191,7 +191,7 @@ describe('Bob dice quién es cuando se lo preguntan', () => {
 describe('Bob explica una pantalla cuando se la preguntan', () => {
   it('«qué hay en mi departamento»', async () => {
     const r = await preguntarABob('qué hay en mi departamento', { dpto: '401', mes: '2026-06', esAdmin: false })
-    expect(r.texto.toLowerCase()).toContain('tu historial de pagos')
+    expect(r.texto.toLowerCase()).toContain('tu cuota mes a mes')
     expect(numerosInventados(r.texto, r.llamadas), r.texto).toEqual([])
   })
 
@@ -206,7 +206,7 @@ describe('Bob explica una pantalla cuando se la preguntan', () => {
    */
   it('«cómo pago» explica dónde pagar, no da un dato suelto', async () => {
     const r = await preguntarABob('cómo pago', { dpto: '401', mes: '2026-06', esAdmin: false })
-    expect(r.texto.toLowerCase()).toContain('los datos para depositar')
+    expect(r.texto.toLowerCase()).toContain('los datos para transferir')
   })
 
   it('«de dónde sale mi cuota» explica el desglose, no solo la cifra', async () => {
@@ -229,14 +229,14 @@ describe('Bob explica una pantalla cuando se la preguntan', () => {
 
   it('la herramienta también reconoce la clave exacta, no solo el texto libre', async () => {
     // Así es como el modelo podría llamarla, con la clave y no la frase
-    // completa: pantallaPara('mi-departamento') no matchea por texto (el
+    // completa: pantallaPara('mis-pagos') no matchea por texto (el
     // guion no es un espacio), así que hace falta el fallback por clave.
-    const r = (await herramienta('explicaPantalla')!.ejecutar({ pantalla: 'mi-departamento' }, ADMIN)) as {
+    const r = (await herramienta('explicaPantalla')!.ejecutar({ pantalla: 'mis-pagos' }, ADMIN)) as {
       encontrada: boolean
       clave: string
     }
     expect(r.encontrada).toBe(true)
-    expect(r.clave).toBe('mi-departamento')
+    expect(r.clave).toBe('mis-pagos')
   })
 
   it('la herramienta, sin una pantalla reconocida, ofrece la lista de las que sí', async () => {

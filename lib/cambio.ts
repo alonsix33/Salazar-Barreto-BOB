@@ -26,6 +26,12 @@ export interface LineaCambio {
 
 export interface DescripcionCambio {
   titular: string
+  /**
+   * El titular sin «que en octubre», para donde el mes ya está dicho en la
+   * etiqueta de arriba («Frente a octubre»): repetirlo parte la frase en dos
+   * líneas en una tarjeta de teléfono.
+   */
+  corto: string
   /** Vacío cuando no hay nada honesto que decir además del titular. */
   motivo: string
   lineas: LineaCambio[]
@@ -92,14 +98,16 @@ function motivoDe(guia: FilaCambio, mes: string): string {
 export function describirCambio(c: Cambio): DescripcionCambio | null {
   if (c.estado === 'sin-anterior') return null
   const mes = nombreMes(c.mesAnterior)
-  if (c.estado === 'cubierto') return { titular: T.cubierto, motivo: T.cubiertoMotivo(soles(c.cubre)), lineas: [] }
-  if (c.estado === 'vuelve') return { titular: T.vuelve, motivo: T.vuelveMotivo(mes), lineas: [] }
+  if (c.estado === 'cubierto') return { titular: T.cubierto, corto: T.cubierto, motivo: T.cubiertoMotivo(soles(c.cubre)), lineas: [] }
+  if (c.estado === 'vuelve') return { titular: T.vuelve, corto: T.vuelve, motivo: T.vuelveMotivo(mes), lineas: [] }
 
   const abs = Math.abs(c.centimos)
   const titular =
     abs === 0 ? T.igual(mes) : abs < UMBRAL_FILA ? T.casiIgual(mes) : c.centimos > 0 ? T.mas(soles(abs), mes) : T.menos(soles(abs), mes)
   // Sin desglose que cuadre no se explica nada: el total sí es cierto.
-  if (c.estado === 'no-explicable') return { titular, motivo: '', lineas: [] }
+  const corto =
+    abs === 0 ? T.igualCorto : abs < UMBRAL_FILA ? T.casiIgualCorto : c.centimos > 0 ? T.masCorto(soles(abs)) : T.menosCorto(soles(abs))
+  if (c.estado === 'no-explicable') return { titular, corto, motivo: '', lineas: [] }
 
   const lineas: LineaCambio[] = c.filas.map((f) => ({
     titulo: titulo(f),
@@ -117,5 +125,5 @@ export function describirCambio(c: Cambio): DescripcionCambio | null {
   else if (abs < UMBRAL_FILA) motivo = c.filas.some((f) => Math.abs(f.centimos) >= UMBRAL_FILA) ? T.seCompensan : T.soloPequenos
   else if (c.guia) motivo = motivoDe(c.guia, mes)
   else motivo = T.variosCambios
-  return { titular, motivo, lineas }
+  return { titular, corto, motivo, lineas }
 }

@@ -175,7 +175,7 @@ const REGLAS = [
     nombre: 'fuente-ajena',
     patron: /\b(Inter|Roboto|Arial|Helvetica)\b/,
     aplicaA: [...CODIGO, '.css'],
-    mensaje: 'fuente que no es del sistema de diseño · son Syne, DM Sans y JetBrains Mono',
+    mensaje: 'fuente que no es del sistema de diseño · son Geist e Instrument Serif',
   },
   {
     nombre: 'font-family-suelta',
@@ -367,11 +367,9 @@ const DECLARADOS = new Set(
 const DE_FUERA = {
   '--i': 'el índice de cada barra, que lo pone el componente en línea',
   '--alto-barra': 'la altura de una barra, calculada con los datos del mes',
-  '--alto-tira': 'lo mismo para la tira del año',
   '--ancho-gasto': 'el ancho de la barra de un gasto, proporcional a su monto',
-  '--fuente-syne': 'la pone el cargador de fuentes de Next',
-  '--fuente-dm-sans': 'la pone el cargador de fuentes de Next',
-  '--fuente-jetbrains-mono': 'la pone el cargador de fuentes de Next',
+  '--fuente-geist': 'la pone el cargador de fuentes de Next',
+  '--fuente-instrument-serif': 'la pone el cargador de fuentes de Next',
 }
 for (const rel of archivosRevisados.concat([ARCHIVO_TOKENS])) {
   const texto = fs.readFileSync(path.join(RAIZ, rel), "utf8")

@@ -64,7 +64,7 @@ test.describe('la hoja de Bob', () => {
   })
 
   test('la respuesta lleva a la pantalla que la demuestra · `05` §3', async ({ page }) => {
-    await page.goto('/mi-departamento')
+    await page.goto('/mis-pagos')
     await page.getByRole('button', { name: 'Preguntar a Bob' }).click()
     await page.getByRole('button', { name: SUGERIDAS[0]!, exact: true }).click()
     const enlace = page.getByRole('button', { name: 'Ver de dónde sale cada monto' })

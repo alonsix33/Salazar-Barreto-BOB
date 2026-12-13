@@ -33,7 +33,7 @@ import lighthouse from 'lighthouse'
 
 const PUERTO = Number(process.env.PUERTO_LH ?? 3300)
 const BASE = `http://localhost:${PUERTO}`
-const PANTALLAS = ['/', '/mes', '/mi-departamento', '/historial', '/avisos']
+const PANTALLAS = ['/', '/edificio', '/edificio/anio', '/mis-pagos', '/avisos']
 
 const MINIMOS = { performance: 90, accessibility: 95 }
 

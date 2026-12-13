@@ -292,7 +292,7 @@ export function promptDelSistema(contexto: Contexto): string {
      * no en el prompt, para que una cifra suelta dentro («las siete cuotas»)
      * no choque con la guarda.
      */
-    'Si preguntan qué hay en una pantalla de la app —Inicio, El mes, Mi departamento, Historial, Avisos, o',
+    'Si preguntan qué hay en una pantalla de la app —Inicio, Edificio, Mis pagos, Avisos, o',
     'una de sus hojas— y no una cifra concreta, llama a explicaPantalla y escribe con lo que devuelva.',
     '',
     'LO QUE PASA DE VERDAD EN ESTE EDIFICIO:',

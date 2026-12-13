@@ -3,6 +3,9 @@
 import Link from 'next/link'
 import { useEffect, useRef } from 'react'
 import type { MesId } from '@/lib/calculo/tipos'
+import { nombreMes } from '@/lib/calculo/mes'
+
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1).toLowerCase()
 import type { ResumenMes } from '@/lib/datos/meses'
 
 /**
@@ -34,13 +37,13 @@ export function SelectorMeses({ meses, activo }: { meses: readonly ResumenMes[];
         return (
           <Link
             key={m.mes}
-            href={`/mes/${m.mes}`}
+            href={`/edificio/${m.mes}`}
             role="tab"
             aria-selected={esActivo}
             data-activo={esActivo ? 'si' : 'no'}
             className={`selector-mes ${esActivo ? 'selector-mes-activo' : 'selector-mes-inactivo'}`}
           >
-            {m.corto}
+            {esActivo ? capital(nombreMes(m.mes)) : capital(m.corto.replace(/\.$/, ''))}
           </Link>
         )
       })}

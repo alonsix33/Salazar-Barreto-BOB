@@ -668,7 +668,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     nombre: 'explicaPantalla',
     descripcion:
       'Qué hay en una pantalla o pestaña de la app, para quien pregunta por la app en sí y no por una cifra: ' +
-      'Inicio, El mes, Mi departamento, Historial, Avisos, o una de las hojas que se abren desde ahí ' +
+      'Inicio, Edificio, Mis pagos, Avisos, o una de las hojas que se abren desde ahí ' +
       '(de dónde sale cada monto, mi consumo de agua, mis pagos, cómo pagar). Llámala cuando pregunten ' +
       'qué es o qué hay en una pantalla, no cuando pregunten un dato concreto de ella.',
     parametros: {

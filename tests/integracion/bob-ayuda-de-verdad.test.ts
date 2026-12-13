@@ -198,7 +198,7 @@ describe('la lista de una respuesta', () => {
     expect(r.motivoCaida).toBeNull()
     expect(r.texto).toBe(`Junio costó S/ ${g.total.toFixed(2)}.`)
     expect(r.filas.map((f) => f.etiqueta)).toEqual(dos.map((x) => x.concepto))
-    expect(r.lleva?.hoja).toBe('calculo')
+    expect(r.lleva?.hoja).toBe('gastos')
     // En el registro queda lo que se vio: el texto con su lista.
     const guardada = await prisma.consultaBob.findFirst({ orderBy: { momento: 'desc' } })
     expect(guardada!.respuesta).toContain(`- ${dos[0]!.concepto}: `)

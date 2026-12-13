@@ -1,49 +1,49 @@
+'use client'
+
+import { useState } from 'react'
 import { DPTOS } from '@/lib/calculo/constantes'
 import { COPYS } from '@/lib/copys'
-import { Etiqueta } from '@/components/ui/Etiqueta'
-import { elegirDepartamento } from '@/app/acciones'
 
 /**
- * P0 · Elegir departamento. `03-pantallas.md`.
+ * La primera pantalla: una sola pregunta.
  *
- * Primer uso. Sin navegación inferior. La elección se guarda en el dispositivo.
- * Los departamentos van dibujados como el edificio, de arriba abajo, porque así
- * el vecino encuentra el suyo mirando en vez de leyendo.
+ * Los siete en lista, con el nombre de quien vive ahí —es lo que evita
+ * equivocarse de departamento— y un botón que repite la elección antes de
+ * entrar. Antes cada casilla entraba al primer toque, y un dedo torpe te
+ * dejaba viendo la cuota del vecino sin saber cómo volver.
+ *
+ * Son botones de opción de verdad dentro de un formulario: el teclado y el
+ * lector de pantalla los entienden sin ayuda. Y es un formulario de los de
+ * siempre, que recarga la página: por qué, en `app/entrar/route.ts`.
  */
-
-/** Los pisos, de arriba abajo, como se ven desde la calle. */
-const PISOS: readonly (readonly string[])[] = [['501', '502'], ['401'], ['301'], ['201', '202'], ['101']]
-
 export function Onboarding() {
+  const [elegido, setElegido] = useState<string | null>(null)
+  const T = COPYS.onboarding
   return (
-    <div className="pantalla scroll-limpio flex flex-col">
-      <div className="onboarding-cabecera">
-        <Etiqueta tono="terra" className="block onboarding-marca">
-          {COPYS.onboarding.marca}
-        </Etiqueta>
-        <h1 className="tipo-titulo-hoja onboarding-titulo">{COPYS.onboarding.titulo}</h1>
-        <p className="tipo-cuerpo text-gris onboarding-subtitulo">{COPYS.onboarding.subtitulo}</p>
-      </div>
-
-      <form action={elegirDepartamento} className="onboarding-edificio">
-        <div className="onboarding-techo" aria-hidden="true" />
-        {PISOS.map((piso) => (
-          <div key={piso.join('-')} className="onboarding-piso" data-columnas={piso.length}>
-            {piso.map((id) => {
-              const dpto = DPTOS.find((d) => d.id === id)!
-              return (
-                <button key={id} type="submit" name="dpto" value={id} className="onboarding-dpto">
-                  <span className="tipo-numero-dpto">{id}</span>
-                  {/* El nombre completo: en un departamento vive más de una
-                      persona, y ver solo a una es raro para quien vive ahí. */}
-                  <span className="tipo-contexto-mini text-gris onboarding-dpto-nombre">
-                    {dpto.nombre}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        ))}
+    <div className="pantalla scroll-limpio">
+      <form action="/entrar" method="post" className="onboarding">
+        <p className="tipo-frase onboarding-marca">{T.marca}</p>
+        <p className="tipo-cuerpo text-gris">{T.subtitulo}</p>
+        <fieldset className="onboarding-lista">
+          <legend className="tipo-titular onboarding-pregunta">{T.titulo}</legend>
+          {DPTOS.map((d, i) => (
+            <label key={d.id} className="onboarding-opcion entra" style={{ ['--i' as string]: i }}>
+              <input
+                type="radio"
+                name="dpto"
+                value={d.id}
+                required
+                className="sr-only"
+                onChange={() => setElegido(d.id)}
+              />
+              <span className="tipo-monto-destacado onboarding-numero">{d.id}</span>
+              <span className="tipo-cuerpo text-gris min-w-0 truncate">{d.nombre}</span>
+            </label>
+          ))}
+        </fieldset>
+        <button type="submit" className="boton boton-noche onboarding-entrar" aria-disabled={elegido === null}>
+          {elegido ? T.entrarComo(elegido) : T.elige}
+        </button>
       </form>
     </div>
   )

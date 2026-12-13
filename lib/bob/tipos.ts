@@ -91,7 +91,7 @@ export interface Respuesta {
    * `05` §3: **cada respuesta enlaza a la pantalla que la demuestra.** Es la
    * versión de Bob del «nada de confía en mí».
    */
-  lleva: { hoja: 'calculo' | 'agua' | 'pagos' | 'pagar'; etiqueta: string } | null
+  lleva: { hoja: 'calculo' | 'agua' | 'pagos' | 'pagar' | 'gastos'; etiqueta: string } | null
   /** Con qué se respondió, para poder auditarlo. */
   modo: 'determinista' | 'deepseek'
   /**

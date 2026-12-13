@@ -9,18 +9,17 @@
 
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { zDpto } from '@/lib/esquemas'
-import { COOKIE_DPTO, DURACION_DPTO } from '@/lib/dispositivo'
-
-export async function elegirDepartamento(formData: FormData) {
-  const dpto = zDpto.parse(formData.get('dpto'))
-  const tarro = await cookies()
-  tarro.set(COOKIE_DPTO, dpto, { path: '/', maxAge: DURACION_DPTO, sameSite: 'lax' })
-  redirect('/')
-}
+import { COOKIE_DPTO, COOKIE_RECORRIDO, DURACION_DPTO } from '@/lib/dispositivo'
 
 export async function olvidarDepartamento() {
   const tarro = await cookies()
   tarro.delete(COOKIE_DPTO)
+  redirect('/')
+}
+
+/** Termina o salta el recorrido de bienvenida: no vuelve a salir en este teléfono. */
+export async function terminarRecorrido() {
+  const tarro = await cookies()
+  tarro.set(COOKIE_RECORRIDO, '1', { path: '/', maxAge: DURACION_DPTO, sameSite: 'lax' })
   redirect('/')
 }

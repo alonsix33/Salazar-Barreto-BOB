@@ -40,6 +40,10 @@ const VECES: Record<number, string> = {
   10: 'diez veces tu promedio',
 }
 
+/** Los números que se escriben con letra en una frase. */
+const EN_LETRAS: Record<number, string> = { 1: 'un', 2: 'dos', 3: 'tres', 4: 'cuatro', 5: 'cinco', 6: 'seis', 7: 'siete' }
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
 export const COPYS = {
   app: {
     nombre: 'Edificio Jr. Enrique Salazar Barreto',
@@ -59,12 +63,282 @@ export const COPYS = {
 
   /** `01` §7 · nunca "deudor", "moroso" ni "vencido". */
   estados: {
-    'al-dia': 'Al día',
+    'al-dia': 'Pagado',
     'sin-cobro': 'Nada que pagar',
-    'sin-registrar': 'Sin registrar',
+    'sin-registrar': 'Pendiente',
     'en-verificacion': 'En verificación',
     'falta-parte': 'Falta una parte',
   } satisfies Record<EstadoCuota, string>,
+
+  // ── El rediseño: tres pestañas y lo que dice cada una ──────────────────
+  nav: { inicio: 'Inicio', edificio: 'Edificio', misPagos: 'Mis pagos', bob: 'Preguntar a Bob' },
+
+  vecino: {
+    depa: (dpto: string, nombre: string) => `Depa ${dpto} · ${nombre}`,
+    edificio: 'Salazar Barreto',
+    tu: 'Tú',
+  },
+
+  /** La tarjeta de la cuota, en Inicio. Una frase por estado. */
+  cuota: {
+    deEsteMes: 'Tu cuota de este mes',
+    de: (mes: string) => `Tu cuota de ${mes}`,
+    pagar: 'Pagar mi cuota',
+    pagarLoQueFalta: 'Pagar lo que falta',
+    mantenimiento: 'Mantenimiento del edificio',
+    tuAgua: (m3: number) => `Tu agua · ${fmt(m3)} m³`,
+    lavado: (m3: number) => `Incluye ${fmt(m3)} m³ del lavado de vehículo.`,
+    credito: 'Descuento de este mes',
+    saldoAFavor: 'Saldo a favor',
+    deAntes: 'De otros meses pendientes',
+    teToca: 'Te toca transferir',
+    cubierta: 'Tu saldo a favor cubre esta cuota. No hace falta transferir.',
+    porQue: '¿Por qué este monto?',
+    alDia: 'Estás al día.',
+    pagaste: (monto: string, fecha: string) => `Pagaste S/ ${monto} · confirmado el ${fecha}`,
+    verConstancia: 'Ver mi constancia',
+    sinCobro: 'Nada que pagar.',
+    sinCobroNota: 'Este mes tu cuota quedó en cero.',
+    enVerificacion: (fecha: string) =>
+      `Avisaste el ${fecha}. El edificio lo confirma contra el estado de cuenta; no tienes que hacer nada más.`,
+    faltaParte: (puso: string, cuota: string) => `Pusiste S/ ${puso} de S/ ${cuota}. Falta la diferencia.`,
+    proximo: (mes: string) => `${mes} se publica cuando cierre el mes`,
+    proximoNota: 'Te avisamos apenas salga tu cuota.',
+  },
+
+  /** Los tres pasos de un pago. Dicen dónde está, no cuánto falta. */
+  seguimiento: {
+    titulo: 'Cómo va tu pago',
+    publicado: 'Se publicó el mes',
+    pendiente: 'Pago pendiente',
+    faltaParte: 'Falta una parte del pago',
+    avisado: 'Avisaste que ya pagaste',
+    confirmacion: 'Confirmación del edificio',
+    confirmado: 'Pago confirmado por el edificio',
+    hecho: 'Hecho.',
+    ahora: 'En este paso.',
+    falta: 'Todavía no.',
+  },
+
+  enCorto: {
+    titulo: (mes: string) => `Tu ${mes}, en corto`,
+    frenteA: (mes: string) => `Frente a ${mes}`,
+    primerMes: 'Es tu primer mes publicado',
+    primerMesNota: 'Desde el próximo te contamos qué cambió.',
+    tuAgua: 'Tu agua',
+    m3: (m3: number) => `${fmt(m3)} m³`,
+    aguaIgual: 'Parecido a tu promedio.',
+    aguaMenos: 'Un poco menos que tu promedio.',
+    aguaMas: 'Un poco más que tu promedio.',
+    aguaMuchoMenos: 'Bastante menos que tu promedio.',
+    aguaMuchoMas: 'Bastante más que tu promedio.',
+    aguaSinHistoria: 'Tu primer mes con lectura.',
+    elEdificio: 'El edificio',
+    pagaron: (n: number, total: number) => `${n} de ${total} pagaron`,
+    todosAlDia: 'Todo el edificio al día.',
+    faltan: (n: number) => (n === 1 ? 'Falta un departamento.' : `Faltan ${EN_LETRAS[n] ?? n} departamentos.`),
+    enRevision: (n: number) =>
+      n === 1 ? 'Uno espera confirmación.' : `${capital(EN_LETRAS[n] ?? String(n))} esperan confirmación.`,
+    laCuenta: 'La cuenta del edificio',
+    subio: (monto: string) => `Este mes subió S/ ${monto}.`,
+    bajo: (monto: string) => `Este mes bajó S/ ${monto}.`,
+    igual: 'Este mes quedó igual.',
+    graficoAgua: 'Tu consumo de agua de los últimos meses',
+    graficoPagos: 'Cuántos departamentos ya pagaron',
+  },
+
+  edificio: {
+    titulo: 'Edificio',
+    porMes: 'Por mes',
+    todoElAnio: 'Todo el año',
+    vista: 'Cómo ver el edificio',
+    meses: 'Elegir mes',
+    costo: 'Mantener el edificio costó',
+    menosQue: (monto: string, mes: string) => `S/ ${monto} menos que en ${mes}`,
+    masQue: (monto: string, mes: string) => `S/ ${monto} más que en ${mes}`,
+    igualQue: (mes: string) => `Igual que en ${mes}`,
+    sinComparar: 'Es el primer mes publicado',
+    quienPago: 'Quién ya pagó',
+    deSiete: (n: number, total: number) => `${n} de ${total}`,
+    pagadoEl: (fecha: string) => `Pagado · ${fecha}`,
+    operacion: (op: string) => `Operación ${op}`,
+    enQueSeGasto: 'En qué se gastó',
+    cuantosGastos: (n: number) => (n === 1 ? '1 gasto' : `${n} gastos`),
+    verGastos: (n: number) => (n === 1 ? 'Ver el gasto' : `Ver los ${n} gastos`),
+    elAgua: 'El agua',
+    recibo: (m3: number) => `El recibo llegó por ${m3} m³`,
+    deAgua: (monto: string) => `S/ ${monto} de agua`,
+    aguaNormal: (comun: string) =>
+      `Cada departamento paga lo que marcó su medidor. Lo que no pasa por ningún medidor (${comun} m³ de áreas comunes) se reparte entre los siete.`,
+    aguaConLavado: (comun: string, lavado: string) =>
+      `Cada departamento paga lo que marcó su medidor. Del resto, ${lavado} m³ son del lavado de vehículo y ${comun} m³ de áreas comunes, que se reparten entre los siete.`,
+    aguaAjustada:
+      'Este mes los medidores marcaron más que el recibo, así que el agua de cada uno se ajustó para que la suma dé exactamente lo facturado.',
+    verCalculoAgua: 'Ver el cálculo del agua',
+    graficoAgua: 'Agua de cada departamento este mes',
+    reparto: 'Cómo se repartió entre los siete',
+    repartoNota: 'La cuota de cada departamento y por qué.',
+    laCuenta: 'La cuenta del edificio',
+    guardado: 'Lo que hay guardado',
+    entro: 'Entró este mes',
+    salio: 'Salió este mes',
+    saldoMesAMes: 'Saldo de la cuenta mes a mes',
+    pocaHistoria: 'Con dos meses publicados aparece la curva.',
+    // Todo el año
+    costoDelAnio: (anio: string) => `Costo de mantener el edificio · ${anio}`,
+    promedio: (monto: string) => `S/ ${monto} al mes, en promedio`,
+    masCaro: (mes: string) => `${mes} fue el mes más caro del año.`,
+    unSoloMes: 'Con más meses publicados se podrá comparar.',
+    graficoCosto: 'Costo del edificio mes a mes',
+    aguaDelAnio: 'Agua del edificio',
+    aguaPromedio: (m3: string) => `${m3} m³ al mes, en promedio`,
+    aguaMasAlta: (mes: string) => `${mes} fue el mes de más agua.`,
+    graficoAguaAnio: 'Agua del edificio mes a mes',
+    mesAMes: 'Mes a mes',
+    todosPagaron: 'Todos pagaron',
+    pagaron: (n: number, total: number) => `${n} de ${total} pagaron`,
+    verMes: (mes: string) => `Ver ${mes}`,
+  },
+
+  gastos: {
+    titulo: (mes: string) => `Gastos de ${mes}`,
+    nota: 'Todo lo que se pagó para mantener el edificio.',
+    anual: 'una parte del pago anual',
+    porConfirmar: 'Por confirmar',
+    extra: 'solo este mes',
+    total: 'Total',
+  },
+
+  reparto: {
+    titulo: 'Cómo se repartió',
+    nota: 'El mantenimiento se reparte según el tamaño de cada departamento. El agua, según lo que marcó cada medidor.',
+    fila: (mant: string, agua: string) => `Mantenimiento ${mant} + agua ${agua}`,
+    conDescuento: (credito: string) => ` − descuento ${credito}`,
+    losSiete: 'Los siete',
+    redondeo: (centimos: number, sobra: boolean) =>
+      `Entre los siete suma ${centimos === 1 ? 'un céntimo' : `${centimos} céntimos`} ${sobra ? 'más' : 'menos'} que el total por el redondeo.`,
+    descuentos: (monto: string) => `La diferencia con el total son S/ ${monto} de descuentos de este mes.`,
+  },
+
+  misPagos: {
+    titulo: 'Mis pagos',
+    ajustes: 'Ajustes',
+    mesAMes: 'Tu cuota, mes a mes',
+    enMes: (monto: string, mes: string) => `S/ ${monto} en ${mes}`,
+    llevas: (anio: number, monto: string, alDia: number, de: number) =>
+      `En ${anio} llevas pagado S/ ${monto} · ${alDia} de ${de} ${de === 1 ? 'mes' : 'meses'}.`,
+    graficoCuota: 'Tu cuota mes a mes',
+    tuAgua: 'Tu agua',
+    esteMes: (m3: number) => `${fmt(m3)} m³ este mes`,
+    promedio: (m3: string) => `Tu promedio del año es ${m3} m³.`,
+    masAlto: (mes: string) => ` ${mes} fue tu mes más alto.`,
+    verLecturas: 'Ver mis lecturas',
+    graficoAgua: 'Tu agua mes a mes',
+    lavado: 'Lavado de vehículo',
+    aFavor: 'Tienes a favor',
+    aFavorNota: 'Se descuenta sola de tu próxima cuota.',
+    porPoner: 'Te falta poner',
+    porPonerNota: 'Es la suma de lo que todavía no está confirmado.',
+    tusPagos: 'Tus pagos',
+    verAnteriores: 'Ver los meses anteriores',
+    sinMonto: '—',
+    fila: {
+      'al-dia': (fecha: string) => `Pagado · ${fecha}`,
+      'sin-cobro': () => 'Nada que pagar',
+      'sin-registrar': () => 'Pendiente',
+      'en-verificacion': (fecha: string) => `En verificación · avisaste el ${fecha}`,
+      'falta-parte': () => 'Falta una parte',
+    } satisfies Record<EstadoCuota, (fecha: string) => string>,
+  },
+
+  recibo: {
+    cabecera: (mes: string, dpto: string) => `${mes} · Depa ${dpto}`,
+    tuParte: (porcentaje: string) => `Tu parte es el ${porcentaje} % del edificio.`,
+    medidor: (antes: string, ahora: string) => `Tu medidor pasó de ${antes} a ${ahora}.`,
+    compartir: 'Compartir constancia',
+    copiada: 'Constancia copiada',
+    verGastos: (mes: string) => `Ver los gastos de ${mes}`,
+    pagar: 'Pagar este mes',
+    constancia: (d: { edificio: string; dpto: string; mes: string; monto: string; fecha: string; op: string | null }) =>
+      `${d.edificio} · Depa ${d.dpto}\nCuota de ${d.mes}: S/ ${d.monto}\nPago confirmado el ${d.fecha}${d.op ? ` · operación ${d.op}` : ''}`,
+    noCargo: 'No pudimos cargar este mes. Revisa tu conexión y vuelve a intentarlo.',
+    cargando: 'Cargando…',
+  },
+
+  ajustes: {
+    avisos: 'Avisos en este teléfono',
+    avisosNota: 'Te avisamos cuando sale tu cuota y cuando se confirma tu pago.',
+    avisosNoDisponibles: 'Este teléfono todavía no puede recibir avisos.',
+    avisosBloqueados: 'Los avisos están bloqueados en los ajustes del teléfono.',
+    activados: 'Activados',
+    activar: 'Activar',
+    activando: 'Activando…',
+    desactivar: 'Desactivar',
+    cambiar: 'Cambiar de departamento',
+    administrar: 'Administrar el edificio',
+    administrarNota: 'Pide una clave.',
+  },
+
+  pagar: {
+    paso: (n: number) => `Paso ${n} de 2`,
+    transfiere: 'Transfiere desde tu banco',
+    transfiereNota: 'Copia los datos y haz la transferencia en la app de tu banco. Luego vuelve aquí.',
+    monto: 'Monto a transferir',
+    cuotaDe: (mes: string) => `Tu cuota de ${mes}`,
+    faltaDe: (mes: string) => `Lo que falta de ${mes}`,
+    siBanco: (banco: string) => `Si pagas desde el ${banco}`,
+    siOtro: 'Si pagas desde otro banco',
+    cuenta: (banco: string) => `Cuenta ${banco}`,
+    cci: 'CCI',
+    aNombreDe: (titular: string) => `A nombre de ${titular}.`,
+    copiar: 'Copiar',
+    copiado: 'Copiado',
+    copiarEl: (que: string) => `Copiar ${que}`,
+    yaTransferi: 'Ya transferí',
+    avisa: 'Avísale al edificio',
+    avisaNota: 'Con tu aviso el mes deja de figurar como pendiente. Quien administra lo confirma contra el estado de cuenta.',
+    resumen: (monto: string, mes: string) => `Transferiste S/ ${monto} por ${mes}`,
+    avisar: 'Avisar que ya pagué',
+    avisando: 'Avisando…',
+    volver: 'Volver a los datos',
+    todaviaNo: 'Todavía no',
+    entendido: 'Entendido',
+    cargando: 'Cargando los datos de pago…',
+    noCargo: 'No pudimos cargar los datos de pago. Revisa tu conexión y vuelve a intentarlo.',
+  },
+
+  recorrido: {
+    saltar: 'Saltar',
+    siguiente: 'Siguiente',
+    empezar: 'Empezar',
+    paso: (n: number) => `Paso ${n} de 3`,
+    teToca: (monto: string) => `Te toca transferir S/ ${monto}`,
+    avisosTitulo: '¿Te avisamos cuando salga tu cuota?',
+    avisosTexto: 'Un aviso al mes, y otro cuando se confirme tu pago. Nada más.',
+    avisos: ['Sale tu cuota del mes', 'Se confirma tu pago'],
+    siAvisame: 'Sí, avísame',
+    ahoraNo: 'Ahora no',
+    pasos: [
+      {
+        titulo: 'Tu cuota, clara.',
+        texto: 'Cada mes ves cuánto te toca y por qué. Pagas desde tu banco y avisas con un toque.',
+      },
+      {
+        titulo: 'Todo el edificio, a la vista.',
+        texto: 'En qué se gastó, quién ya pagó y cuánto hay guardado. Los siete ven lo mismo.',
+      },
+      {
+        titulo: 'Tu historia, mes a mes.',
+        texto: 'Si un mes pagas más o menos, te decimos qué cambió.',
+      },
+    ],
+  },
+
+  carga: {
+    noPudimos: 'No pudimos cargar esto',
+    revisa: 'Revisa tu conexión. Tus datos están a salvo.',
+    reintentar: 'Reintentar',
+  },
 
   /**
    * El aviso de versión nueva. No dice "nueva versión disponible" porque eso es
@@ -78,11 +352,14 @@ export const COPYS = {
 
   // ── P0 · Elegir departamento ───────────────────────────────────────────
   onboarding: {
-    marca: 'Jr. Enrique Salazar Barreto',
+    marca: 'Salazar Barreto',
     titulo: '¿Cuál es tu departamento?',
-    subtitulo: 'Así Inicio te muestra lo tuyo primero.',
+    subtitulo: 'Las cuentas del edificio, claras.',
     entrar: 'Entrar',
+    entrarComo: (dpto: string) => `Entrar como ${dpto}`,
+    elige: 'Elige tu departamento',
   },
+
 
   // ── P1 · Inicio ────────────────────────────────────────────────────────
   inicio: {
@@ -244,6 +521,7 @@ export const COPYS = {
     estaSemana: 'Esta semana',
     antes: 'Antes',
     vacio: 'Todavía no hay avisos.',
+    nuevo: 'Nuevo',
   },
 
   /**
@@ -364,6 +642,10 @@ export const COPYS = {
     mas: (monto: string, mes: string) => `Pagas S/ ${monto} más que en ${mes}`,
     menos: (monto: string, mes: string) => `Pagas S/ ${monto} menos que en ${mes}`,
     casiIgual: (mes: string) => `Pagas casi lo mismo que en ${mes}`,
+    masCorto: (monto: string) => `Pagas S/ ${monto} más`,
+    menosCorto: (monto: string) => `Pagas S/ ${monto} menos`,
+    casiIgualCorto: 'Pagas casi lo mismo',
+    igualCorto: 'Pagas lo mismo',
     igual: (mes: string) => `Pagas lo mismo que en ${mes}`,
     cubierto: 'Este mes no pagas nada',
     cubiertoMotivo: (monto: string) => `Tu saldo a favor cubre toda la cuota (S/ ${monto}).`,

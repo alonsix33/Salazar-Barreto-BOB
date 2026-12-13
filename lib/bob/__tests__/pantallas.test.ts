@@ -17,11 +17,13 @@ import { pantallaPara, suenaAPreguntaDePantalla } from '../pantallas'
 
 describe('pantallaPara encuentra la pantalla por el nombre', () => {
   it.each([
-    ['qué hay en mi departamento', 'mi-departamento'],
-    ['qué es el historial', 'historial'],
+    ['qué hay en mi departamento', 'mis-pagos'],
+    ['qué hay en mis pagos', 'mis-pagos'],
+    ['para qué sirve la pestaña edificio', 'edificio'],
+    ['qué es el historial', 'edificio'],
     ['para qué sirve avisos', 'avisos'],
     ['no entiendo la pantalla de inicio', 'inicio'],
-    ['qué muestra el mes', 'el-mes'],
+    ['qué muestra el mes', 'edificio'],
     ['cómo pago', 'como-pagar'],
     ['cómo pago este mes', 'como-pagar'],
     ['de dónde sale mi cuota', 'como-se-calculo'],

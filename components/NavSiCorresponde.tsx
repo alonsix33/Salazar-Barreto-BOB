@@ -10,7 +10,7 @@ import { NavInferior } from './NavInferior'
  * la flecha. Y el onboarding tampoco la lleva: sin departamento elegido no hay
  * a dónde ir.
  */
-const CON_NAV = ['/', '/mes', '/mi-departamento', '/historial']
+const CON_NAV = ['/', '/edificio', '/mis-pagos']
 
 export function NavSiCorresponde({ hayDpto }: { hayDpto: boolean }) {
   const ruta = usePathname()

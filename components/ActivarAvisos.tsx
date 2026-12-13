@@ -30,7 +30,7 @@ function claveABuffer(base64: string): ArrayBuffer {
   return buffer
 }
 
-export function ActivarAvisos() {
+export function useAvisosPush() {
   const [estado, setEstado] = useState<Estado>('cargando')
 
   useEffect(() => {
@@ -93,28 +93,35 @@ export function ActivarAvisos() {
   }
 
   // No se muestra nada si no se puede: ni sin soporte, ni sin clave, ni cargando.
-  if (estado === 'cargando' || estado === 'no-soportado' || estado === 'sin-configurar') return null
+  return { estado, activar, desactivar }
+}
 
+/**
+ * La fila de avisos de la hoja de Ajustes.
+ *
+ * Cuando el teléfono no puede recibir avisos **se dice**, en vez de esconder la
+ * fila: en iPhone el botón simplemente no aparecía y nadie sabía por qué.
+ */
+export function ActivarAvisos() {
+  const { estado, activar, desactivar } = useAvisosPush()
+  const T = COPYS.ajustes
+  const sinPoder = estado === 'no-soportado' || estado === 'sin-configurar'
   return (
-    <div className="avisos-push">
-      <span className="min-w-0 flex-1">
-        <span className="tipo-cuerpo-lista block">{COPYS.push.titulo}</span>
-        <span className="tipo-contexto-chico block text-gris">
-          {estado === 'bloqueado' ? COPYS.push.bloqueado : COPYS.push.explica}
+    <div className="fila">
+      <span className="fila-texto">
+        <span className="tipo-cuerpo-lista">{T.avisos}</span>
+        <span className="tipo-contexto text-gris fila-detalle">
+          {sinPoder ? T.avisosNoDisponibles : estado === 'bloqueado' ? T.avisosBloqueados : T.avisosNota}
         </span>
       </span>
-      {estado === 'activado' ? (
-        <button type="button" onClick={desactivar} className="avisos-push-boton avisos-push-off">
-          {COPYS.push.desactivar}
+      {estado === 'activado' && (
+        <button type="button" onClick={desactivar} className="pildora pildora-boton bg-verde-suave text-verde-oscuro" aria-label={`${T.activados}. ${T.desactivar}`}>
+          {T.activados}
         </button>
-      ) : (
-        <button
-          type="button"
-          onClick={activar}
-          aria-disabled={estado === 'activando' || estado === 'bloqueado'}
-          className="avisos-push-boton"
-        >
-          {estado === 'activando' ? COPYS.push.activando : COPYS.push.activar}
+      )}
+      {(estado === 'desactivado' || estado === 'activando') && (
+        <button type="button" onClick={activar} aria-disabled={estado === 'activando'} className="pildora pildora-boton bg-noche text-sobre-noche">
+          {estado === 'activando' ? T.activando : T.activar}
         </button>
       )}
     </div>

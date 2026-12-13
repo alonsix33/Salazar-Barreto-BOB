@@ -12,9 +12,9 @@ import type { EstadoCuota } from '@/lib/estados'
 const CLARO: Record<EstadoCuota, string> = {
   'al-dia': 'bg-verde-suave text-verde-oscuro',
   'sin-cobro': 'bg-neutro-apenas text-gris',
-  'sin-registrar': 'bg-ambar-suave text-ambar',
-  'en-verificacion': 'bg-neutro-suave text-gris',
-  'falta-parte': 'bg-ambar-suave text-ambar',
+  'sin-registrar': 'bg-ambar-suave text-terra-texto',
+  'en-verificacion': 'bg-agua-suave text-agua-texto',
+  'falta-parte': 'bg-ambar-suave text-terra-texto',
 }
 
 const SOBRE_NOCHE: Record<EstadoCuota, string> = {
@@ -35,7 +35,7 @@ export function PildoraEstado({
   const paleta = sobreNoche ? SOBRE_NOCHE : CLARO
   return (
     <span
-      className={`tipo-pildora shrink-0 whitespace-nowrap rounded-pildora px-pildora-x py-pildora-y ${paleta[estado]}`}
+      className={`pildora ${paleta[estado]}`}
     >
       {COPYS.estados[estado]}
     </span>

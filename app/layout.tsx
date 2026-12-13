@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next'
-import { DM_Sans, JetBrains_Mono, Syne } from 'next/font/google'
+import { Geist, Instrument_Serif } from 'next/font/google'
 import { COPYS } from '@/lib/copys'
 import { Marco } from '@/components/Marco'
 import { ProveedoresCliente } from './layout-cliente'
@@ -17,25 +17,17 @@ import './globals.css'
  * Fuentes autoalojadas por Next. Sin `<link>` a Google Fonts: eso añade un
  * salto de red en el arranque, y esta app se abre desde el móvil en la calle.
  */
-const syne = Syne({
+const geist = Geist({
   subsets: ['latin'],
-  weight: ['600', '700', '800'],
   display: 'swap',
-  variable: '--fuente-syne',
+  variable: '--fuente-geist',
 })
 
-const dmSans = DM_Sans({
+const instrumentSerif = Instrument_Serif({
   subsets: ['latin'],
-  weight: ['300', '400', '500'],
+  weight: '400',
   display: 'swap',
-  variable: '--fuente-dm-sans',
-})
-
-const jetbrains = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  display: 'swap',
-  variable: '--fuente-jetbrains-mono',
+  variable: '--fuente-instrument-serif',
 })
 
 export const metadata: Metadata = {
@@ -106,7 +98,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const dpto = await dptoElegido()
   return (
-    <html lang="es-PE" className={`${syne.variable} ${dmSans.variable} ${jetbrains.variable}`}>
+    <html lang="es-PE" className={`${geist.variable} ${instrumentSerif.variable}`}>
       <body>
         <AvisoVertical />
         <ProveedoresCliente>

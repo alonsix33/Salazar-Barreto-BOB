@@ -8,6 +8,11 @@ import { HojaHistorial } from './HojaHistorial'
 import { HojaPagarConDatos } from './HojaPagarConDatos'
 import { HojaWizard } from './HojaWizard'
 import { HojaAdminDatos } from './HojaAdminDatos'
+import { HojaGastos } from './HojaGastos'
+import { HojaReparto } from './HojaReparto'
+import { HojaRecibo } from './HojaRecibo'
+import { HojaAjustes } from './HojaAjustes'
+import { esMesId } from '@/lib/calculo/mes'
 import { useContexto } from './Contexto'
 
 /**
@@ -17,7 +22,9 @@ import { useContexto } from './Contexto'
  * servidor en ese momento y no en cada carga de pantalla.
  */
 export function Hojas() {
-  const { hoja } = useHoja()
+  const { hoja, dato } = useHoja()
+  // El mes que la hoja pidió (el recibo de octubre) manda sobre el de la pantalla.
+  const mesPedido = dato && esMesId(dato) ? dato : null
   const { mes, dpto } = useContexto()
   if (!hoja) return null
   switch (hoja) {
@@ -34,7 +41,15 @@ export function Hojas() {
     case 'agua':
       return dpto ? <HojaHistorial dpto={dpto} modo="agua" /> : null
     case 'pagar':
-      return mes && dpto ? <HojaPagarConDatos mes={mes} dpto={dpto} /> : null
+      return (mesPedido ?? mes) && dpto ? <HojaPagarConDatos mes={(mesPedido ?? mes)!} dpto={dpto} /> : null
+    case 'gastos':
+      return mes ? <HojaGastos mes={mes} /> : null
+    case 'reparto':
+      return mes ? <HojaReparto mes={mes} dpto={dpto} /> : null
+    case 'recibo':
+      return (mesPedido ?? mes) && dpto ? <HojaRecibo mes={(mesPedido ?? mes)!} dpto={dpto} /> : null
+    case 'ajustes':
+      return dpto ? <HojaAjustes dpto={dpto} /> : null
     case 'wizard':
       return <HojaWizard />
     case 'export':

@@ -193,13 +193,13 @@ test.describe('el cierre del mes, paso a paso', () => {
      * Cubre además la caché del enrutador de Next, que es del navegador y no se
      * ve desde el servidor: llegar navegando no es lo mismo que recargar.
      */
-    await page.goto('/historial')
+    await page.goto('/edificio/anio')
     await expect(
-      page.locator('a[href="/mes/2026-07"]'),
-      'julio no aparece en Historial tras publicarlo',
+      page.locator('a[href="/edificio/2026-07"]'),
+      'julio no aparece en «Todo el año» tras publicarlo',
     ).toBeVisible()
 
-    await page.goto('/mes/2026-07')
+    await page.goto('/edificio/2026-07')
     await expect(page.getByText(ESPERADO_JULIO.totalMes).first()).toBeVisible()
   })
 
@@ -301,8 +301,17 @@ test.describe('el cierre del mes, paso a paso', () => {
     await expect(propuesta).toBeVisible()
 
     // Antes de decidir nada, lo tecleado **ya está en el servidor**.
-    const enEspera = await (await page.request.get('/api/meses/2026-07/borrador')).json()
-    expect(enEspera.lecturas['401']).toBe(483.038)
+    //
+    // Se espera a que llegue: el paso guarda sin esperar la respuesta y enseña
+    // la propuesta en el mismo instante, así que leer el borrador justo aquí
+    // era una carrera contra la red. Falló tres de cuatro corridas devolviendo
+    // la lectura anterior (438.038). Lo que se afirma no cambia: llega sola,
+    // sin que nadie pulse ninguno de los dos botones.
+    await expect
+      .poll(async () => (await (await page.request.get('/api/meses/2026-07/borrador')).json()).lecturas['401'], {
+        timeout: 5_000,
+      })
+      .toBe(483.038)
 
     // Y decir que no lo deja como está.
     await propuesta.getByRole('button', { name: 'No, lo dejo así' }).click()

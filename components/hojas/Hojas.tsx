@@ -21,6 +21,7 @@ import {
 export type ClaveHoja =
   | 'bob' | 'calculo' | 'pagos' | 'agua' | 'pagar' | 'aviso-ok'
   | 'wizard' | 'cargos' | 'export' | 'corregir' | 'confirmar-pagos' | 'gastos-fijos'
+  | 'gastos' | 'reparto' | 'recibo' | 'ajustes'
 
 interface Contexto {
   hoja: ClaveHoja | null
@@ -31,7 +32,12 @@ interface Contexto {
    * al abrir desaparecía de golpe al cerrar— en vez de un solo gesto completo.
    */
   cerrando: boolean
-  abrir: (hoja: ClaveHoja) => void
+  /**
+   * Lo que la hoja necesita saber y no está en el contexto de la pantalla:
+   * hoy, el mes del recibo que se abre desde «Tus pagos».
+   */
+  dato: string | null
+  abrir: (hoja: ClaveHoja, dato?: string) => void
   cerrar: () => void
 }
 
@@ -44,6 +50,7 @@ export function useHoja(): Contexto {
 }
 
 const MARCA = 'sb-hoja'
+const MARCA_DATO = 'sb-hoja-dato'
 
 /** Tiene que coincidir con `--duracion-hoja-cierre` de `globals.css`. */
 const DURACION_CIERRE_MS = 240
@@ -51,6 +58,7 @@ const DURACION_CIERRE_MS = 240
 export function ProveedorHojas({ children }: { children: ReactNode }) {
   const [hoja, setHoja] = useState<ClaveHoja | null>(null)
   const [cerrando, setCerrando] = useState(false)
+  const [dato, setDato] = useState<string | null>(null)
   // Distingue "cerré yo" de "el usuario dio atrás", para no desandar dos veces.
   const cerrandoPorHistoria = useRef(false)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -86,14 +94,16 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   }, [])
 
   const abrir = useCallback(
-    (clave: ClaveHoja) => {
+    (clave: ClaveHoja, datoNuevo?: string) => {
       cancelarTemporizador()
       setCerrando(false)
+      const estado = { [MARCA]: clave, [MARCA_DATO]: datoNuevo ?? null }
       if (hojaRef.current === null) {
-        window.history.pushState({ [MARCA]: clave }, '')
+        window.history.pushState(estado, '')
       } else {
-        window.history.replaceState({ [MARCA]: clave }, '')
+        window.history.replaceState(estado, '')
       }
+      setDato(datoNuevo ?? null)
       fijarHoja(clave)
     },
     [cancelarTemporizador, fijarHoja],
@@ -188,6 +198,9 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', alTeclear)
   }, [hoja, cerrando, cerrar])
 
-  const valor = useMemo(() => ({ hoja, cerrando, abrir, cerrar }), [hoja, cerrando, abrir, cerrar])
+  const valor = useMemo(
+    () => ({ hoja, cerrando, dato, abrir, cerrar }),
+    [hoja, cerrando, dato, abrir, cerrar],
+  )
   return <ContextoHoja.Provider value={valor}>{children}</ContextoHoja.Provider>
 }

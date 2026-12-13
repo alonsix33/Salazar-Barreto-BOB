@@ -14,3 +14,9 @@ export const COOKIE_DPTO = 'sb_dpto'
 
 /** Un año. Si el vecino no entra en un año, volver a elegir no es grave. */
 export const DURACION_DPTO = 60 * 60 * 24 * 365
+
+/**
+ * Marca que este teléfono ya vio el recorrido de bienvenida. Va aparte de la
+ * del departamento a propósito: cambiar de departamento no lo vuelve a mostrar.
+ */
+export const COOKIE_RECORRIDO = 'sb_recorrido'

@@ -20,8 +20,13 @@ export async function GET(_: Request, ctx: { params: Promise<{ mes: string }> })
     const [resultado, pagos, cierre] = await Promise.all([
       resultadoDeMes(mesId),
       pagosDe(mesId),
-      prisma.cierre.findUnique({ where: { mes: mesId }, select: { version: true } }),
+      prisma.cierre.findUnique({ where: { mes: mesId }, select: { version: true, publicadoEn: true } }),
     ])
-    return { resultado, pagos, version: cierre?.version ?? 0 }
+    return {
+      resultado,
+      pagos,
+      version: cierre?.version ?? 0,
+      publicadoEn: cierre?.publicadoEn ? cierre.publicadoEn.toISOString().slice(0, 10) : null,
+    }
   })
 }

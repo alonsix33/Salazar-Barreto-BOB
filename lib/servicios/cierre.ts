@@ -682,7 +682,7 @@ export async function corregirMes(
     void enviarPushATodos({
       titulo: `Se corrigió ${nombreMes(mes)}`,
       cuerpo: 'Tu cuota pudo cambiar. Míralo en la app.',
-      url: '/mi-departamento',
+      url: '/mis-pagos',
     }).catch(() => {})
   }
 

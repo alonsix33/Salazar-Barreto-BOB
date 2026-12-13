@@ -22,7 +22,7 @@ export function MarcarLeidos({ dpto }: { dpto: DptoId }) {
   })
 
   return (
-    <button type="button" onClick={() => mutate()} aria-disabled={isPending} className="tipo-contexto text-terra">
+    <button type="button" onClick={() => mutate()} aria-disabled={isPending} className="enlace-accion">
       {COPYS.avisos.marcarLeido}
     </button>
   )

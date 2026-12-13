@@ -113,6 +113,8 @@ export interface Crudos {
     notaQuePaso: string | null
     notaQueCambio: string | null
     notaQuePendiente: string | null
+    /** El día en que se publicó, `AAAA-MM-DD`. Opcional: las fotos armadas a mano en las pruebas no lo traen. */
+    publicadoEn?: string | null
   }[]
   config: { saldoInicial: number; mesInicial: string } | null
 }
@@ -210,6 +212,7 @@ async function leerCrudos(): Promise<Crudos> {
       notaQuePaso: c.notaQuePaso,
       notaQueCambio: c.notaQueCambio,
       notaQuePendiente: c.notaQuePendiente,
+      publicadoEn: c.publicadoEn ? c.publicadoEn.toISOString().slice(0, 10) : null,
     })),
     config: config
       ? { saldoInicial: aNumeroObligatorio(config.saldoInicial), mesInicial: config.mesInicial }
@@ -227,6 +230,7 @@ export interface CierreVisto {
   notaQuePaso: string | null
   notaQueCambio: string | null
   notaQuePendiente: string | null
+  publicadoEn?: string | null
 }
 
 /** La foto del edificio, con los meses ya calculables sin tocar la base. */
