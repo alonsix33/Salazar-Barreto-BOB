@@ -196,7 +196,13 @@ export function revisarResultado(r: {
      * Se bloquea, y el mensaje dice qué hacer: partir el crédito en dos meses.
      * Es la opción que no inventa nada, ni plata ni pantallas.
      */
-    if (esFinito(q.total) && q.total < 0) {
+    if (esFinito(q.total) && q.total < 0 && (q.credito || 0) <= 0) {
+      // Negativa sin crédito de por medio: la causa es otra (una lectura que
+      // retrocede, casi siempre) y ya quedó dicha arriba. Hablar aquí de «el
+      // crédito del 101 (S/ 0.00)» mandaba al administrador a buscar un
+      // crédito que no existe.
+      motivos.push(`La cuota del ${d.id} sale negativa.`)
+    } else if (esFinito(q.total) && q.total < 0) {
       motivos.push(
         `El crédito del ${d.id} (S/ ${(q.credito || 0).toFixed(2)}) es mayor que su cuota del mes. ` +
           'Repártelo entre dos meses o bájalo.',

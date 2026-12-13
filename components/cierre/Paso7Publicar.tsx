@@ -158,5 +158,7 @@ function redactarQuePendiente(b: PropsPaso['borrador']): string {
   if (!c.valido) return ''
   const sinCifra = c.gastos.filter((g) => g.porConfirmar)
   if (sinCifra.length === 0) return 'Nada pendiente para el mes que viene.'
-  return `${sinCifra.map((g) => g.concepto.toLowerCase()).join(' y ')} sigue${sinCifra.length > 1 ? 'n' : ''} sin cifra confirmada.`
+  // El primer concepto conserva su mayúscula: es el que abre la oración.
+  const nombres = sinCifra.map((g, i) => (i === 0 ? g.concepto : g.concepto.toLowerCase()))
+  return `${nombres.join(' y ')} sigue${sinCifra.length > 1 ? 'n' : ''} sin cifra confirmada.`
 }

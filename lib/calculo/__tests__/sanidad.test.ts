@@ -89,6 +89,17 @@ describe('revisarResultado encuentra lo que tiene que encontrar', () => {
     expect(revision.motivos.join(' ')).toMatch(/crédito del .* es mayor que su cuota/i)
   })
 
+  it('una cuota negativa sin crédito no le echa la culpa a un crédito que no existe', () => {
+    // El caso real: una lectura que retrocede deja el agua, y con ella la
+    // cuota, en negativo. Antes el mensaje decía «El crédito del 101 (S/ 0.00)
+    // es mayor que su cuota» y mandaba a buscar un crédito inexistente.
+    const cuotas = { ...sano().cuotas, [DPTOS[0]!.id]: cuota({ credito: 0, total: -50 }) }
+    const revision = revisarResultado({ ...sano(), cuotas })
+    expect(revision.cuadra).toBe(false)
+    expect(revision.motivos.join(' ')).toMatch(/cuota del .* sale negativa/i)
+    expect(revision.motivos.join(' ')).not.toMatch(/crédito/i)
+  })
+
   it('atrapa un NaN en una cuota', () => {
     const cuotas = { ...sano().cuotas, [DPTOS[0]!.id]: cuota({ total: NaN }) }
     const revision = revisarResultado({ ...sano(), cuotas })

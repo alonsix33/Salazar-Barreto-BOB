@@ -40,7 +40,7 @@ export function FilaFijo({
   const [anualEdit, setAnualEdit] = useState(anual)
 
   return (
-    <div className={porConfirmar ? 'fijo-fila fijo-fila-pendiente' : 'fijo-fila'}>
+    <div className="fijo-fila">
       <button
         type="button"
         onClick={() =>

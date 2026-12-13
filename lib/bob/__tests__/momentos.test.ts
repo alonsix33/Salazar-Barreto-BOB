@@ -92,7 +92,7 @@ const CASOS: [MomentoId, Record<string, unknown>, string][] = [
   [
     'cierre-agua',
     { m3: 96, nombreMes: 'julio', anteriores: [{ mes: 'junio', valor: 78 }, { mes: 'mayo', valor: 78 }] },
-    '96 m³ es bastante más que los últimos meses (junio 78 y mayo 78). ¿Lo confirmas?',
+    '96 m³ es bastante más que los últimos meses (junio 78 y mayo 78). Compáralo con el recibo antes de seguir.',
   ],
   [
     'cierre-luz',
@@ -107,7 +107,7 @@ const CASOS: [MomentoId, Record<string, unknown>, string][] = [
   [
     'cierre-luz',
     { luz: 900, anteriores: [{ mes: 'junio', valor: 456.5 }, { mes: 'mayo', valor: 378.1 }] },
-    'S/ 900.00 es bastante más que los últimos meses (junio S/ 456.50 y mayo S/ 378.10). ¿Lo confirmas?',
+    'S/ 900.00 es bastante más que los últimos meses (junio S/ 456.50 y mayo S/ 378.10). Compáralo con el recibo antes de seguir.',
   ],
   [
     'cierre-sin-cifra',

@@ -268,8 +268,13 @@ export const COPYS = {
   ajustes: {
     avisos: 'Avisos en este teléfono',
     avisosNota: 'Te avisamos cuando sale tu cuota y cuando se confirma tu pago.',
-    avisosNoDisponibles: 'Este teléfono todavía no puede recibir avisos.',
-    avisosBloqueados: 'Los avisos están bloqueados en los ajustes del teléfono.',
+    avisosNoDisponibles: 'Este navegador no puede recibir avisos.',
+    // iPhone: los avisos solo existen con la app puesta en la pantalla de inicio.
+    avisosIphone:
+      'En iPhone los avisos funcionan con la app en tu pantalla de inicio: abre esta página en Safari, toca Compartir y luego «Agregar a inicio».',
+    avisosSinConfigurar: 'Los avisos todavía no están activados para el edificio.',
+    avisosBloqueados:
+      'Dijiste que no a los avisos y el teléfono lo recuerda. Para cambiarlo: Ajustes del teléfono, Notificaciones, busca esta app y permítelas. Luego vuelve aquí.',
     activados: 'Activados',
     activar: 'Activar',
     activando: 'Activando…',
@@ -457,7 +462,7 @@ export const COPYS = {
     notaComunAjustado: 'los medidores midieron de más',
     verCalculo: 'Ver el cálculo completo →',
     gastosDe: (mes: string) => `Gastos de ${mes}`,
-    anual: 'ANUAL ÷ 12',
+    anual: 'anual ÷ 12',
     porConfirmar: 'por confirmar',
     total: 'Total',
     las7Cuotas: 'Las 7 cuotas',
@@ -476,41 +481,8 @@ export const COPYS = {
   },
 
   // ── P3 · Mi departamento ───────────────────────────────────────────────
-  miDpto: {
-    cabecera: (nombre: string, flat: number) => `${nombre} · Flat ${flat}%`,
-    titulo: (dpto: string) => `Depa ${dpto}`,
-    cambiar: 'Cambiar',
-    // El balance que arrastra. En positivo y en suave; nada de «deuda».
-    aFavor: 'Tienes a favor',
-    leFalta: 'Te toca poner',
-    comoPagar: 'Cómo pagar',
-    yaPague: 'Ya pagué',
-    lavado: 'Lavado de vehículo',
-    explicaLavado: (m3: number) =>
-      `El agua sale del caño común, así que esos ${fmt(m3)} m³ se restan del área común y se suman a los tuyos. No es un cobro aparte: el total sigue siendo lo que factura SEDAPAL.`,
-    tuHistoria: 'Tu historia en el edificio',
-    historialPagos: 'Historial de pagos',
-    resumenAnual: (anio: number, alDia: number, meses: number, enVerificacion: number) =>
-      enVerificacion
-        ? `pagado en ${anio} · ${alDia} al día, ${enVerificacion} en verificación`
-        : `pagado en ${anio} · ${alDia} de ${meses} meses al día`,
-    tuConsumo: 'Tu consumo de agua',
-    notaConsumo: (mes: string, promedio: number) =>
-      `en ${mes} · tu promedio del año es ${fmt(promedio)}`,
-    administrar: 'Administrar el edificio',
-    ejeInicio: 'ENE',
-    ejeFin: 'DIC',
-  },
 
   // ── P4 · Historial ─────────────────────────────────────────────────────
-  historial: {
-    titulo: 'Historial',
-    subtitulo: 'Desde que los propietarios tomaron la administración.',
-    laCuenta: 'La cuenta',
-    consumoEdificio: 'Consumo de agua del edificio · m³',
-    mesAMes: 'Mes a mes',
-    estadoMes: (alDia: number) => `${alDia} de 7 al día`,
-  },
 
   // ── P5 · Avisos ────────────────────────────────────────────────────────
   avisos: {
@@ -521,6 +493,8 @@ export const COPYS = {
     estaSemana: 'Esta semana',
     antes: 'Antes',
     vacio: 'Todavía no hay avisos.',
+    tuCuotaPaso: (antes: string, despues: string) => `Tu cuota pasó de ${antes} a ${despues}.`,
+    verTodo: 'Ver el motivo y las siete cuotas',
     nuevo: 'Nuevo',
   },
 
@@ -608,6 +582,9 @@ export const COPYS = {
   hojas: {
     avisoOk: {
       titulo: 'Listo, ya avisaste',
+      avisarme: '¿Te avisamos cuando lo confirmen?',
+      avisarmeNota: 'Un aviso en este teléfono. Nada más.',
+      avisarmeListo: 'Te avisaremos en este teléfono cuando lo confirmen.',
       texto:
         'Tu mes pasó a «en verificación». Deja de figurar como pendiente y quien administra lo confirma contra el estado de cuenta.',
     },
@@ -753,7 +730,12 @@ export const COPYS = {
     anterior: (valor: string) => `anterior ${valor}`,
     consumo: (m3: string) => `consumo ${m3} m³`,
     escribirLectura: 'escribir la lectura',
-    consumoAlto: (dpto: string) => `Es más del doble de lo habitual del ${dpto}. ¿Es correcto?`,
+    // Sin pregunta al final: nada en la pantalla la contesta. Dice qué hacer.
+    consumoAlto: (dpto: string) =>
+      `Es más del doble de lo habitual del ${dpto}. Mira otra vez el medidor; si está bien, sigue.`,
+    lecturaRetrocede: 'menos que el mes pasado',
+    lecturaRetrocedeAviso: (dpto: string, anterior: string) =>
+      `El medidor del ${dpto} marca menos que el mes pasado (${anterior}). Toca la fila y revisa los dígitos.`,
     /**
      * La propuesta de corrección de tecleo. `04-cierre-del-mes.md` § *Corrección de tecleo*.
      *
@@ -897,11 +879,17 @@ export const COPYS = {
     cuadraTexto:
       'Lo que pagan los siete más el área común es exactamente lo que facturó SEDAPAL.',
     loQuePagan: 'Lo que pagan los siete',
-    areaComun: (m3: string) => `Área común del agua · ${m3} m³`,
     creditosAplicados: 'Créditos aplicados',
     creditosNota: 'salen del saldo de la cuenta, no de los demás vecinos',
     todoCorrecto: 'Todo correcto, seguir',
     revisaLecturas: 'Revisa las lecturas para seguir',
+    irALecturas: 'Ir a corregir las lecturas',
+    irAlRecibo: 'Ir a corregir el recibo de agua',
+    frenteAlMesPasado: 'cambio frente al mes pasado',
+    incluyeAreaComun: (monto: string, m3: string) =>
+      `Incluye S/ ${monto} del agua de área común (${m3} m³), repartida entre los siete.`,
+    redondeo: 'Céntimos de redondeo',
+    redondeoNota: 'Lo que queda suelto al redondear siete cuotas.',
     revisaFactura: 'Revisa la factura para seguir',
     completaLoQueFalta: 'Completa lo que falta para seguir',
     // Paso 7
@@ -979,6 +967,12 @@ export const COPYS = {
   pagos: {
     // Confirmar un pago que entró por un monto distinto de la cuota.
     otroMonto: 'Entró otro monto',
+    // Confirmar suma al saldo del departamento y no tiene vuelta atrás desde el
+    // panel: por eso se pregunta una vez, con el monto y el departamento a la vista.
+    preguntaConfirmar: (monto: string, dpto: string) =>
+      `¿Ya viste los S/ ${monto} del ${dpto} en el estado de cuenta? Después no se puede deshacer desde aquí.`,
+    siConfirmar: 'Sí, confirmar',
+    todaviaNo: 'Todavía no',
     otroMontoEtiqueta: (dpto: string) => `¿Cuánto entró del ${dpto}?`,
     // Confirmar pagos de un mes publicado que no es el último. `RegistrarPago`
     // en el panel solo se montaba con el mes más reciente; esto era imposible.
@@ -992,14 +986,6 @@ export const COPYS = {
     faltaAun: (falta: number) =>
       `Le faltan S/ ${fmt(falta)} de este mes. Se suman a lo que le toca poner, y se confirman con su próximo pago.`,
   },
-  push: {
-    titulo: 'Avisos en este teléfono',
-    explica: 'Te avisamos cuando se publique o corrija un mes.',
-    bloqueado: 'Los avisos están bloqueados en los ajustes del navegador.',
-    activar: 'Activar',
-    activando: 'Activando…',
-    desactivar: 'Desactivar',
-  },
   avisar: {
     titulo: 'Avísales a los demás',
     copiar: 'Copiar el mensaje',
@@ -1007,9 +993,9 @@ export const COPYS = {
     whatsapp: 'Abrir WhatsApp',
     // Mensaje listo para pegar en el grupo. Cálido, claro, sin sonar a cobrador.
     mensajePublicado: (mes: string, total: string, url: string) =>
-      `Vecinos, ya está el cierre de ${mes}: S/ ${total} en total, repartido entre los siete. Pueden ver su cuota y cómo pagar acá: ${url}`,
+      `Vecinos, ya está el cierre de ${mes.toLowerCase()}: S/ ${total} en total, repartido entre los siete. Pueden ver su cuota y cómo pagar acá: ${url}`,
     mensajeCorreccion: (mes: string, url: string) =>
-      `Vecinos, corregí el cierre de ${mes}. Revisen su cuota actualizada acá: ${url}`,
+      `Vecinos, corregí el cierre de ${mes.toLowerCase()}. Revisen su cuota actualizada acá: ${url}`,
   },
   admin: {
     cerrarSiguiente: 'Cerrar el mes siguiente',

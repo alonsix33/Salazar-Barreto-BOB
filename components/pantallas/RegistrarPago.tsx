@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { fmt } from '@/lib/calculo/redondeo'
@@ -30,6 +31,7 @@ export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
   const queryClient = useQueryClient()
   const anunciar = useAnuncio()
   const { abrir } = useNumpad()
+  const [preguntando, setPreguntando] = useState(false)
   const confirmar = useMutation({
     /** `monto` solo va cuando entró algo distinto de la cuota. */
     mutationFn: async (monto?: number) => {
@@ -91,6 +93,9 @@ export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
       {pago.estado === 'confirmado' ? (
         <>
           <p className="admin-pago-confirmado tipo-cuerpo-chico">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
             {COPYS.pagos.confirmadoEl(fechaCorta(pago.fecha))}
           </p>
           {/* Pagó y está confirmado, pero la cuota es mayor que lo que entró
@@ -105,19 +110,38 @@ export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
       ) : (
         <>
           {confirmar.isError && <Fallo>{mensajeDeError(confirmar.error)}</Fallo>}
-          <button
-            type="button"
-            onClick={() => confirmar.mutate(undefined)}
-            aria-disabled={confirmar.isPending}
-            aria-label={`Confirmar contra el estado de cuenta el pago del ${pago.dpto}, ${pago.nombre}`}
-            className="admin-pago-boton"
-          >
-            {confirmar.isPending ? 'Confirmando…' : 'Confirmar contra el estado de cuenta'}
-          </button>
+          {preguntando ? (
+            <div className="admin-pago-pregunta" role="group" aria-label={`Confirmar el pago del ${pago.dpto}`}>
+              <p className="tipo-cuerpo-menor">
+                {COPYS.pagos.preguntaConfirmar(pago.cuota === null ? '—' : fmt(pago.cuota), pago.dpto)}
+              </p>
+              <button
+                type="button"
+                onClick={() => confirmar.mutate(undefined)}
+                aria-disabled={confirmar.isPending}
+                className="admin-pago-boton"
+              >
+                {confirmar.isPending ? 'Confirmando…' : COPYS.pagos.siConfirmar}
+              </button>
+              <button type="button" onClick={() => setPreguntando(false)} className="admin-pago-otro">
+                {COPYS.pagos.todaviaNo}
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setPreguntando(true)}
+              aria-label={`Confirmar contra el estado de cuenta el pago del ${pago.dpto}, ${pago.nombre}`}
+              className="admin-pago-boton"
+            >
+              Confirmar contra el estado de cuenta
+            </button>
+          )}
           {/* El caso normal es pagar la cuota exacta; el botón de arriba asume
               eso. Esto es para cuando entró un monto distinto: de más queda a
               favor, de menos queda pendiente, y el balance del depto lo
               arrastra. */}
+          {!preguntando && (
           <button
             type="button"
             onClick={() =>
@@ -135,6 +159,7 @@ export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
           >
             {COPYS.pagos.otroMonto}
           </button>
+          )}
         </>
       )}
     </div>

@@ -87,7 +87,7 @@ export function Avisos({ dpto, avisos }: { dpto: DptoId; avisos: readonly AvisoV
                     </span>
                     <div className="fila-texto">
                       <h3 className={a.leido ? 'tipo-cuerpo-lista' : 'tipo-cuerpo-destacado-medio'}>{a.titulo}</h3>
-                      <p className="tipo-cuerpo-menor text-gris fila-detalle">{a.detalle}</p>
+                      <DetalleAviso aviso={a} dpto={dpto} />
                     </div>
                     <span className="aviso-cuando">
                       {!a.leido && <span className="tipo-contexto-chico text-terra-oscuro aviso-nuevo">{COPYS.avisos.nuevo}</span>}
@@ -101,5 +101,27 @@ export function Avisos({ dpto, avisos }: { dpto: DptoId; avisos: readonly AvisoV
         ))}
       </div>
     </div>
+  )
+}
+
+/**
+ * El texto de un aviso. El de una corrección nombra a los siete, uno detrás de
+ * otro, y cada vecino tenía que buscar su departamento dentro de un párrafo.
+ *
+ * Se saca **su** frase arriba y el resto queda a un toque. No se esconde nada:
+ * los siete siguen viendo lo de los siete. Si el texto no trae la frase de este
+ * departamento —un aviso viejo, otro formato— se muestra entero, como siempre.
+ */
+function DetalleAviso({ aviso, dpto }: { aviso: AvisoVisto; dpto: DptoId }) {
+  const mia = aviso.tipo === 'correccion' ? aviso.detalle.match(new RegExp(`El ${dpto} pasó de (S/ [\\d.,]+) a (S/ [\\d.,]+)\\.`)) : null
+  if (!mia) return <p className="tipo-cuerpo-menor text-gris fila-detalle">{aviso.detalle}</p>
+  return (
+    <>
+      <p className="tipo-cuerpo-menor fila-detalle">{COPYS.avisos.tuCuotaPaso(mia[1]!, mia[2]!)}</p>
+      <details className="aviso-todo">
+        <summary className="tipo-contexto text-gris">{COPYS.avisos.verTodo}</summary>
+        <p className="tipo-cuerpo-menor text-gris">{aviso.detalle}</p>
+      </details>
+    </>
   )
 }

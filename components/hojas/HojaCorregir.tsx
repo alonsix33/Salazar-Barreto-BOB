@@ -316,7 +316,10 @@ function Pantallas({
   const titulo = COPYS.correccion.titulo(etiqueta)
   const atras = (a: () => void = volver, texto: string = COPYS.correccion.volver) => (
     <button type="button" onClick={a} className="tipo-contexto text-gris corregir-atras">
-      ← {texto}
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6" />
+      </svg>
+      {texto}
     </button>
   )
 

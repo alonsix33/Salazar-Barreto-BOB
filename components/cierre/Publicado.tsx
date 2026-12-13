@@ -34,7 +34,7 @@ export function Publicado({
             La versión anterior la había perdido, dejando todo sobre crema. */}
         <TarjetaNoche className="publicado-noche">
           <p className="tipo-etiqueta-seccion text-sobre-noche-etiqueta publicado-noche-mes">
-            {mes.toUpperCase()}
+            {mes}
           </p>
           {/* `<Cifra>`, no un `<span>` a mano: es la misma regla de "una sola
               copia" del `06` §7 aplicada a la interfaz. Este monto duplicaba

@@ -86,11 +86,22 @@ export function Recorrido({ datos }: { datos: DatosRecorrido }) {
   return (
     <div className="pantalla scroll-limpio">
       <div className="recorrido">
-        <form action={terminarRecorrido} className="recorrido-saltar">
-          <button type="submit" className="boton-texto recorrido-saltar-boton">
-            {T.saltar}
-          </button>
-        </form>
+        {/* «Saltar» se salta las tres láminas, **no la pregunta de los avisos**:
+            antes quien saltaba nunca se enteraba de que existían. La pregunta
+            es una sola pantalla y tiene su propio «Ahora no». */}
+        {preguntarAvisos ? (
+          <div className="recorrido-saltar">
+            <button type="button" className="boton-texto recorrido-saltar-boton" onClick={() => setPaso(3)}>
+              {T.saltar}
+            </button>
+          </div>
+        ) : (
+          <form action={terminarRecorrido} className="recorrido-saltar">
+            <button type="submit" className="boton-texto recorrido-saltar-boton">
+              {T.saltar}
+            </button>
+          </form>
+        )}
 
         {/* La clave hace que React monte el paso de nuevo y la entrada se repita. */}
         <div className="recorrido-cuerpo paso-entra" key={paso}>

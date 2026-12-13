@@ -45,5 +45,7 @@ export function AvisarWhatsapp({ mensaje }: { mensaje: string }) {
 
 /** La URL pública de la app, para que el mensaje lleve un enlace. */
 export function urlApp(): string {
-  return process.env.NEXT_PUBLIC_APP_URL ?? ''
+  // Si la variable no está puesta en el despliegue, la dirección es la que el
+  // administrador tiene abierta: el mensaje nunca sale sin enlace.
+  return process.env.NEXT_PUBLIC_APP_URL || (typeof window === 'undefined' ? '' : window.location.origin)
 }

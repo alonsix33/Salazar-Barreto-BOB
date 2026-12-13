@@ -46,14 +46,20 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
   const escritas = borrador.lecturas
   const hechas = DPTOS.filter((d) => escritas[d.id] !== undefined).length
 
-  const escribir = (dpto: DptoId) => {
+  /**
+   * `yaEscritas` viaja a mano de una lectura a la siguiente: al encadenar siete
+   * teclados seguidos el borrador todavía no volvió del servidor, y leer
+   * `escritas` ahí devolvería el estado de antes de empezar.
+   */
+  const escribir = (dpto: DptoId, yaEscritas: Partial<Record<DptoId, number>> = escritas) => {
     const anterior = anteriores[dpto]
+    const eraNueva = yaEscritas[dpto] === undefined
     abrir({
       etiqueta:
         anterior === undefined
           ? `Lectura del ${dpto}`
           : `Lectura del ${dpto} · ${COPYS.cierre.anterior(fmt3(anterior))}`,
-      valorInicial: escritas[dpto] ?? null,
+      valorInicial: yaEscritas[dpto] ?? null,
       decimales: true,
       maxDecimales: 3,
       sufijo: null,
@@ -79,14 +85,34 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
          * la propuesta solo sale al reeditar una lectura al volver. Quien la
          * dispara en el recorrido normal es el paso 2.
          */
+        const conEsta = { ...yaEscritas, [dpto]: valor }
         const candidata = revisarLecturas(
-          { ...escritas, [dpto]: valor },
+          conEsta,
           anteriores,
           borrador.promedios,
           borrador.resultado.rec.aguaM3,
           IDS,
         )
-        if (candidata && candidata.dpto === dpto) setPropuesta(candidata)
+        if (candidata && candidata.dpto === dpto) {
+          setPropuesta(candidata)
+          return
+        }
+
+        /**
+         * **Al guardar una lectura nueva, se abre sola la siguiente que falta.**
+         *
+         * Son siete medidores leídos de corrido, con el papel en la otra mano.
+         * Antes cada uno pedía tres toques —abrir la fila, teclear, guardar— y
+         * el primero no aportaba nada: después del 101 siempre viene el 201.
+         *
+         * Solo encadena cuando la lectura era nueva. Quien vuelve a corregir una
+         * que ya estaba quiere arreglar esa y nada más. Y si la lectura quedó por
+         * debajo de la del mes pasado tampoco: ahí lo que toca es mirarla.
+         */
+        if (!eraNueva) return
+        if (anterior !== undefined && valor < anterior) return
+        const siguiente = IDS.find((id) => conEsta[id] === undefined)
+        if (siguiente) escribir(siguiente, conEsta)
       },
     })
   }
@@ -131,6 +157,7 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
         const consumo = escrita !== null && anterior !== undefined ? round2(escrita - anterior) : null
         const promedio = borrador.promedios[d.id] ?? 0
         const alto = consumo !== null && promedio > 0 && consumo > promedio * 2
+        const retrocede = consumo !== null && consumo < 0
         return (
           <button key={d.id} type="button" onClick={() => escribir(d.id)} className="lectura-fila">
             <span className="min-w-0 flex-1 text-left">
@@ -143,15 +170,32 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
             </span>
             <span className="text-right">
               <span className={`tipo-lectura block ${escrita === null ? 'text-apagado' : ''}`}>
-                {escrita === null ? '000.000' : fmt3(escrita)}
+                {escrita === null ? '—' : fmt3(escrita)}
               </span>
-              <span className={`tipo-mono-etiqueta block lectura-consumo ${alto ? 'text-ambar' : 'text-agua'}`}>
-                {consumo === null ? COPYS.cierre.escribirLectura : COPYS.cierre.consumo(fmt(consumo))}
+              <span className={`tipo-mono-etiqueta block lectura-consumo ${alto || retrocede ? 'text-ambar' : 'text-agua'}`}>
+                {consumo === null
+                  ? COPYS.cierre.escribirLectura
+                  : retrocede
+                    ? COPYS.cierre.lecturaRetrocede
+                    : COPYS.cierre.consumo(fmt(consumo))}
               </span>
             </span>
           </button>
         )
       })}
+
+      {/* Una lectura por debajo de la del mes pasado se dice **aquí**, cuando se
+          escribe. Antes el paso la dejaba pasar en silencio y el aviso llegaba
+          cinco pasos después, en la revisión, con el mes ya bloqueado. */}
+      {DPTOS.filter((d) => {
+        const anterior = anteriores[d.id]
+        const escrita = escritas[d.id]
+        return escrita !== undefined && anterior !== undefined && escrita < anterior
+      }).map((d) => (
+        <div key={d.id} className="atencion" role="status">
+          <p className="tipo-cuerpo-menor">{COPYS.cierre.lecturaRetrocedeAviso(d.id, fmt3(anteriores[d.id] ?? 0))}</p>
+        </div>
+      ))}
 
       {DPTOS.filter((d) => {
         const anterior = anteriores[d.id]

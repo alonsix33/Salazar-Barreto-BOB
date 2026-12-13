@@ -177,7 +177,7 @@ export const MOMENTOS: Record<MomentoId, Momento> = {
       const filas = (d.anteriores ?? []) as { mes: string; valor: number }[]
       const media = filas.reduce((t, a) => t + a.valor, 0) / filas.length
       return m3 > media * 1.15
-        ? `${m3} m³ es bastante más que los últimos meses (${anteriores(d, 'm³')}). ¿Lo confirmas?`
+        ? `${m3} m³ es bastante más que los últimos meses (${anteriores(d, 'm³')}). Compáralo con el recibo antes de seguir.`
         : `${m3} m³ está en línea con los últimos meses: ${anteriores(d, 'm³')}.`
     },
     pregunta: () =>
@@ -199,7 +199,7 @@ export const MOMENTOS: Record<MomentoId, Momento> = {
       }
       const media = filas.reduce((t, a) => t + a.valor, 0) / filas.length
       return luz > media * 1.15
-        ? `S/ ${fmt(luz)} es bastante más que los últimos meses (${anteriores(d, 'S/')}). ¿Lo confirmas?`
+        ? `S/ ${fmt(luz)} es bastante más que los últimos meses (${anteriores(d, 'S/')}). Compáralo con el recibo antes de seguir.`
         : `S/ ${fmt(luz)} está en línea con los últimos meses: ${anteriores(d, 'S/')}.`
     },
     pregunta: () =>

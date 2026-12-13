@@ -53,6 +53,22 @@ async function teclear(page: Page, digitos: string) {
 }
 
 /**
+ * Deja abierto el teclado de la lectura de un departamento.
+ *
+ * Al guardar una lectura nueva el cierre abre solo la siguiente que falta, así
+ * que el teclado del departamento puede estar ya en pantalla. Si no lo está
+ * —la primera, o al reeditar una—, se toca la fila.
+ */
+async function abrirLectura(page: Page, dpto: string) {
+  const teclado = page.getByRole('dialog', { name: new RegExp(`^Lectura del ${dpto}`) })
+  // El encadenado ocurre en el mismo repintado que cierra el teclado anterior:
+  // un instante basta para saber si este ya se abrió solo.
+  const yaAbierto = await teclado.waitFor({ state: 'visible', timeout: 600 }).then(() => true, () => false)
+  if (!yaAbierto) await page.getByRole('button', { name: new RegExp(`^${dpto}\\b`) }).first().click()
+  await expect(teclado).toBeVisible()
+}
+
+/**
  * Teclea **sin esperar entre dígitos**, que es como teclea una persona con
  * prisa en un teléfono.
  *
@@ -129,7 +145,7 @@ test.describe('el cierre del mes, paso a paso', () => {
     await expect(page.getByRole('heading', { name: 'Las lecturas' })).toBeVisible()
     await expect(page.getByText('0 / 7')).toBeVisible()
     for (const [dpto, valor] of Object.entries(JULIO)) {
-      await page.getByRole('button', { name: new RegExp(`^${dpto}\\b`) }).first().click()
+      await abrirLectura(page, dpto)
       await teclear(page, `${valor.slice(0, -3)}.${valor.slice(-3)}`)
     }
     await expect(page.getByText('7 / 7')).toBeVisible()
@@ -235,7 +251,7 @@ test.describe('el cierre del mes, paso a paso', () => {
     // Las siete lecturas de julio, pero el 401 con los dígitos cambiados:
     // 483.038 en vez de 438.038. Es el caso que enseña `04-cierre-del-mes.md`.
     for (const [dpto, valor] of Object.entries({ ...JULIO, '401': '483038' })) {
-      await page.getByRole('button', { name: new RegExp(`^${dpto}\\b`) }).first().click()
+      await abrirLectura(page, dpto)
       await teclear(page, `${valor.slice(0, -3)}.${valor.slice(-3)}`)
     }
     // En el paso 1 todavía no hay recibo, así que nadie propone nada.
@@ -277,7 +293,7 @@ test.describe('el cierre del mes, paso a paso', () => {
     await abrirCierre(page)
     await page.getByRole('button', { name: 'Empezar', exact: true }).click()
     for (const [dpto, valor] of Object.entries(JULIO)) {
-      await page.getByRole('button', { name: new RegExp(`^${dpto}\\b`) }).first().click()
+      await abrirLectura(page, dpto)
       await teclear(page, `${valor.slice(0, -3)}.${valor.slice(-3)}`)
     }
     await page.getByRole('button', { name: 'Continuar' }).click()
@@ -334,7 +350,7 @@ test.describe('el cierre del mes, paso a paso', () => {
     // lectura mala, la suma de los otros medidores se descoloca para todos y
     // señalar a uno manda a mirar al sitio equivocado. Por eso se calla.
     for (const [dpto, valor] of Object.entries({ ...JULIO, '101': '184661', '201': '175256' })) {
-      await page.getByRole('button', { name: new RegExp(`^${dpto}\\b`) }).first().click()
+      await abrirLectura(page, dpto)
       await teclear(page, `${valor.slice(0, -3)}.${valor.slice(-3)}`)
     }
     await page.getByRole('button', { name: 'Continuar' }).click()
@@ -351,9 +367,11 @@ test.describe('el cierre del mes, paso a paso', () => {
     await abrirCierre(page)
     await page.getByRole('button', { name: 'Empezar', exact: true }).click()
     for (const [dpto, valor] of Object.entries(JULIO)) {
-      await page.getByRole('button', { name: new RegExp(`^${dpto}\\b`) }).first().click()
+      await abrirLectura(page, dpto)
       await teclear(page, dpto === '101' ? '1.000' : `${valor.slice(0, -3)}.${valor.slice(-3)}`)
     }
+    // El paso 1 lo dice en el momento, no cinco pasos después.
+    await expect(page.getByText(/El medidor del 101 marca menos que el mes pasado/)).toBeVisible()
     await page.getByRole('button', { name: 'Continuar' }).click()
     await page.getByRole('button', { name: /Consumo de agua del edificio/ }).click()
     await teclear(page, '81')
@@ -368,7 +386,11 @@ test.describe('el cierre del mes, paso a paso', () => {
 
     // Paso 6: no cuadra, y el botón dice qué revisar en vez de ponerse gris.
     await expect(page.getByText('Los montos no cuadran')).toBeVisible()
-    await expect(page.getByText('Revisa la factura para seguir')).toBeVisible()
+    // El motivo es una lectura, así que manda a las lecturas y no a la factura.
+    await expect(page.getByText('Revisa las lecturas para seguir')).toBeVisible()
+    // Sin crédito de por medio no se habla de créditos: antes salía «El crédito
+    // del 101 (S/ 0.00) es mayor que su cuota».
+    await expect(page.getByText(/El crédito del 101/)).toHaveCount(0)
 
     // Y aunque se llame a la API directamente, tampoco publica.
     const r = await page.request.post('/api/meses/2026-07/publicar', {
@@ -381,6 +403,31 @@ test.describe('el cierre del mes, paso a paso', () => {
     })
     expect(r.status()).toBe(409)
     expect((await r.json()).error).toContain('no cuadra')
+
+    // Y la revisión ofrece el camino de vuelta: un toque y se está en el paso 1.
+    await page.getByRole('button', { name: 'Ir a corregir las lecturas' }).click()
+    await expect(page.getByRole('heading', { name: 'Las lecturas' })).toBeVisible()
+  })
+
+  test('las lecturas se encadenan: al guardar una nueva se abre la siguiente, al reeditar no', async ({ page }) => {
+    await abrirCierre(page)
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await page.getByRole('button', { name: /^101\b/ }).first().click()
+    await teclear(page, '186.461')
+    // Sin tocar ninguna fila, el teclado que hay en pantalla ya es el del 201.
+    await expect(page.getByRole('dialog', { name: /^Lectura del 201/ })).toBeVisible()
+    await teclear(page, '185.256')
+    await expect(page.getByRole('dialog', { name: /^Lectura del 202/ })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByText('2 / 7')).toBeVisible()
+
+    // Reeditar una que ya estaba no arrastra a la siguiente.
+    await page.getByRole('button', { name: /^101\b/ }).first().click()
+    // El teclado abre con la lectura puesta: se borra antes de escribir.
+    for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Borrar', exact: true }).click()
+    await teclear(page, '186.462')
+    await expect(page.locator('.numpad-panel')).toHaveCount(0)
+    await expect(page.getByText('2 / 7')).toBeVisible()
   })
 
   test('publicar dos veces falla limpiamente', async ({ page }) => {
@@ -484,7 +531,7 @@ test.describe('paso 4 · gastos anuales, activar y desactivar', () => {
 
     const fila = page.locator('.fijo-fila', { hasText: 'Fumigación' })
     await expect(fila).toContainText('10.00')
-    await expect(fila).toContainText('ANUAL')
+    await expect(fila).toContainText('anual ÷ 12')
 
     const r = await page.request.get('/api/meses/2026-07')
     const gasto = (await r.json()).resultado.gastos.find((g: { concepto: string }) => g.concepto === 'Fumigación')
@@ -496,12 +543,12 @@ test.describe('paso 4 · gastos anuales, activar y desactivar', () => {
     await llegarAPaso4Julio(page)
 
     const fila = page.locator('.fijo-fila', { hasText: 'Insumos limpieza' })
-    await expect(fila).not.toContainText('ANUAL')
+    await expect(fila).not.toContainText('anual ÷ 12')
     await fila.getByRole('button', { name: /Editar/ }).click()
     await fila.getByLabel('Es anual (se divide entre 12)').check()
     await fila.getByRole('button', { name: 'Guardar', exact: true }).click()
 
-    await expect(fila).toContainText('ANUAL')
+    await expect(fila).toContainText('anual ÷ 12')
     // El monto no se movió: solo cambió la etiqueta.
     await expect(fila).toContainText('30.00')
   })

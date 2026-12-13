@@ -59,6 +59,8 @@ test.describe('el panel de administración', () => {
     await page.goto('/avisos')
     const aviso = page.getByText(/corri/i).first()
     await expect(aviso).toBeVisible()
+    // Arriba va la frase de quien mira; el motivo y las siete cuotas, a un toque.
+    await page.getByText('Ver el motivo y las siete cuotas').first().click()
     const textoAvisos = await page.locator('main, body').first().innerText()
     expect(textoAvisos).toContain(cuotaAntes.toFixed(2))
     expect(textoAvisos).toContain(cuotaDespues.toFixed(2))
@@ -323,6 +325,10 @@ test.describe('confirmar pagos de un mes anterior', () => {
     const fila501 = hoja.locator('.admin-pago', { hasText: '501' })
     await expect(fila501.getByText('toca para registrar el pago')).toBeVisible()
     await fila501.getByRole('button', { name: /Confirmar contra el estado de cuenta/ }).click()
+    // Confirmar no tiene vuelta atrás desde el panel: pregunta una vez, con el
+    // monto y el departamento a la vista, y recién ahí escribe.
+    await expect(fila501.getByText(/¿Ya viste los S\/ .* del 501 en el estado de cuenta\?/)).toBeVisible()
+    await fila501.getByRole('button', { name: 'Sí, confirmar' }).click()
 
     // `router.refresh()` no invalida la caché de React Query con la que esta
     // hoja trae sus datos: sin `invalidateQueries(['mes', mes])`, la fila se

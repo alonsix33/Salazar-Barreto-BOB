@@ -27,13 +27,35 @@ import { BotonAvanzar } from './BotonAvanzar'
  * «Todavía no se registró el recibo» y el botón mandaba a las lecturas.
  */
 function botonSegunFalta(motivo: string | null): string {
-  const m = (motivo ?? '').toLowerCase()
-  if (m.includes('recibo') || m.includes('m³') || m.includes('factura')) return COPYS.cierre.revisaFactura
-  if (m.includes('lectura')) return COPYS.cierre.revisaLecturas
+  const paso = pasoQueArregla(motivo)
+  if (paso === 1) return COPYS.cierre.revisaLecturas
+  if (paso === 2) return COPYS.cierre.revisaFactura
   return COPYS.cierre.completaLoQueFalta
 }
 
-export function Paso6Revision({ borrador, guardando, avanzar, nombreMes }: PropsPaso) {
+/**
+ * A qué paso hay que volver para arreglar lo que bloquea, o `null` si el motivo
+ * no señala uno. Las lecturas van primero: «el medidor del 101 marca menos…»
+ * también arrastra m³ y agua negativos, y la causa es la lectura.
+ */
+function pasoQueArregla(motivo: string | null): 1 | 2 | null {
+  const m = (motivo ?? '').toLowerCase()
+  if (m.includes('lectura') || m.includes('medidor')) return 1
+  if (m.includes('recibo') || m.includes('m³') || m.includes('factura')) return 2
+  return null
+}
+
+function IrAArreglar({ motivo, irA }: { motivo: string | null; irA: (paso: number) => void }) {
+  const paso = pasoQueArregla(motivo)
+  if (paso === null) return null
+  return (
+    <button type="button" onClick={() => irA(paso)} className="cierre-boton">
+      {paso === 1 ? COPYS.cierre.irALecturas : COPYS.cierre.irAlRecibo}
+    </button>
+  )
+}
+
+export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: PropsPaso) {
   const c = borrador.resultado
 
   if (!c.valido) {
@@ -44,9 +66,12 @@ export function Paso6Revision({ borrador, guardando, avanzar, nombreMes }: Props
           <p className="tipo-cuerpo-destacado-medio cuadre-titulo">Todavía falta un dato</p>
           <p className="tipo-cuerpo-menor cuadre-texto">{c.motivoInvalido}</p>
         </div>
-        <BotonAvanzar onClick={avanzar} bloqueadoPor={botonSegunFalta(c.motivoInvalido)}>
-          Continuar
-        </BotonAvanzar>
+        <IrAArreglar motivo={c.motivoInvalido} irA={irA} />
+        {pasoQueArregla(c.motivoInvalido) === null && (
+          <BotonAvanzar onClick={avanzar} bloqueadoPor={botonSegunFalta(c.motivoInvalido)}>
+            Continuar
+          </BotonAvanzar>
+        )}
       </div>
     )
   }
@@ -56,7 +81,10 @@ export function Paso6Revision({ borrador, guardando, avanzar, nombreMes }: Props
   const pctComun = c.rec.aguaM3 > 0 ? ((c.comunReal / c.rec.aguaM3) * 100).toFixed(1) : '0'
   const comunAnormal = !c.ajustado && Number(pctComun) > 5
 
-  const bloqueo = c.cuadra ? null : COPYS.cierre.revisaFactura
+  const motivoBloqueo = c.cuadra ? null : (c.motivosSanidad[0] ?? 'factura')
+  const bloqueo = c.cuadra ? null : botonSegunFalta(motivoBloqueo)
+  /** Lo que el redondeo de siete cuotas deja suelto, siempre dentro de la tolerancia. */
+  const redondeo = Math.round((c.totalMes - c.sumaCuotas - c.totalCreditos) * 100) / 100
 
   return (
     <div className="cierre-cuerpo">
@@ -116,7 +144,15 @@ export function Paso6Revision({ borrador, guardando, avanzar, nombreMes }: Props
         </div>
       )}
 
-      <p className="tipo-etiqueta-seccion text-gris revision-etiqueta">Las 7 cuotas</p>
+      {/* Con el mes bloqueado, lo primero a la vista es el camino para arreglarlo. */}
+      {!c.cuadra && <IrAArreglar motivo={motivoBloqueo} irA={irA} />}
+
+      <div className="revision-etiqueta flex items-baseline justify-between gap-fila-x">
+        <p className="tipo-etiqueta-seccion text-gris">Las 7 cuotas</p>
+        {borrador.cuotasAnteriores && (
+          <p className="tipo-contexto-chico text-gris">{COPYS.cierre.frenteAlMesPasado}</p>
+        )}
+      </div>
       {DPTOS.map((d) => {
         const q = c.cuotas[d.id]
         const antes = borrador.cuotasAnteriores?.[d.id]
@@ -147,10 +183,15 @@ export function Paso6Revision({ borrador, guardando, avanzar, nombreMes }: Props
           <span className="tipo-cuerpo-menor">{COPYS.cierre.loQuePagan}</span>
           <span className="tipo-mono-etiqueta">{fmt(c.sumaCuotas)}</span>
         </div>
-        <div className="revision-cuadre-fila">
-          <span className="tipo-cuerpo-menor">{COPYS.cierre.areaComun(fmt(c.comunReal))}</span>
-          <span className="tipo-mono-etiqueta">{fmt(c.montoComun)}</span>
-        </div>
+        {/* El área común **ya está dentro** de lo que pagan los siete. Puesta
+            como una fila más, con su monto a la derecha, se leía como un sumando
+            y la cuenta no daba: 3,374.38 + 6.77 = 3,374.38. Ahora es una
+            aclaración de la línea de arriba. */}
+        {c.montoComun > 0 && (
+          <p className="tipo-contexto text-gris revision-creditos-nota">
+            {COPYS.cierre.incluyeAreaComun(fmt(c.montoComun), fmt(c.comunReal))}
+          </p>
+        )}
         {c.totalCreditos > 0 && (
           <>
             <div className="revision-cuadre-fila">
@@ -158,6 +199,15 @@ export function Paso6Revision({ borrador, guardando, avanzar, nombreMes }: Props
               <span className="tipo-mono-etiqueta">{fmt(c.totalCreditos)}</span>
             </div>
             <p className="tipo-contexto text-gris revision-creditos-nota">{COPYS.cierre.creditosNota}</p>
+          </>
+        )}
+        {c.cuadra && Math.abs(redondeo) >= 0.01 && (
+          <>
+            <div className="revision-cuadre-fila">
+              <span className="tipo-cuerpo-menor">{COPYS.cierre.redondeo}</span>
+              <span className="tipo-mono-etiqueta">{fmt(redondeo)}</span>
+            </div>
+            <p className="tipo-contexto text-gris revision-creditos-nota">{COPYS.cierre.redondeoNota}</p>
           </>
         )}
         <div className="revision-cuadre-total">

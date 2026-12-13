@@ -134,6 +134,7 @@ export function Wizard({ mes }: { mes: MesId }) {
     guardando: guardar.isPending,
     errorGuardar: guardar.error ? mensajeDeError(guardar.error) : null,
     avanzar: () => irAPaso.mutate(paso + 1),
+    irA: (n: number) => irAPaso.mutate(n),
     nombreMes: nombreCorto,
   }
 
@@ -191,6 +192,8 @@ export interface PropsPaso {
   guardando: boolean
   errorGuardar: string | null
   avanzar: () => void
+  /** Saltar a un paso concreto: la revisión lo usa para mandar al que hay que arreglar. */
+  irA: (paso: number) => void
   nombreMes: string
 }
 

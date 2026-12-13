@@ -1166,6 +1166,16 @@
   margin: 0 0 8px;
   text-align: center;
 }
+.tarjeta.aviso-ok-avisos {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-fila-x);
+  margin-bottom: 14px;
+  text-align: left;
+}
+.aviso-ok-activado {
+  margin: 0 0 14px;
+}
 .aviso-ok-texto {
   margin: 0 0 24px;
   text-align: center;
@@ -1454,28 +1464,6 @@
   padding: 20px 4px;
   margin: 0;
 }
-.aviso {
-  background: var(--color-papel);
-  border-radius: var(--radius-bloque);
-  border: 1px solid var(--color-borde-tarjeta);
-  padding: var(--spacing-interior-chico) 18px;
-  display: flex;
-  gap: 13px;
-  margin-bottom: 10px;
-}
-.aviso-icono {
-  width: var(--spacing-icono-aviso);
-  height: var(--spacing-icono-aviso);
-  border-radius: var(--radius-chico);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-}
-.aviso-nuevo {
-  margin-top: 5px;
-}
-
 /* Hoja `pagar` */
 .pagar-titulo {
   margin: 0 0 8px;
@@ -1746,12 +1734,16 @@
 /* Reemplaza al botón de confirmar cuando el pago ya está confirmado. Mismo
    verde que `.calculo-cuadre` para "esto ya está resuelto". */
 .admin-pago-confirmado {
-  margin-top: 14px;
-  padding: var(--spacing-fila) var(--spacing-tarjetas);
-  border-radius: var(--radius-pildora);
-  background: var(--color-verde-suave);
+  /* Una línea de estado, no una píldora: con fondo y bordes redondos se leía
+     como un botón más, justo debajo de donde antes estaba el de confirmar. */
+  margin-top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: var(--color-verde-oscuro);
-  text-align: center;
+}
+.admin-pago-pregunta {
+  margin-top: 14px;
 }
 .admin-pago-boton {
   /* Mismo botón sin centrar que `.midpto-boton-pagar`: el texto quedaba
@@ -2049,14 +2041,6 @@
   border-bottom: 1px solid var(--color-linea);
   text-align: left;
 }
-.fijo-fila-pendiente {
-  background: var(--color-ambar-suave);
-  margin: 0 -10px;
-  padding-left: 10px;
-  padding-right: 10px;
-  border-radius: var(--radius-mini);
-  border-bottom-color: transparent;
-}
 /* El monto sigue siendo el toque rápido de siempre; el ⋯ de al lado abre el
    panel de anual/activo, que es un cambio de fondo, no un número del mes. */
 .fijo-fila-monto {
@@ -2132,16 +2116,20 @@
   justify-content: center;
   padding: 12px 10px;
   border-radius: var(--radius-chico);
-  background: var(--color-verde-suave);
-  color: var(--color-verde-oscuro);
+  min-height: var(--spacing-toque);
+  border-radius: var(--radius-pildora);
+  background: var(--color-noche);
+  color: var(--color-sobre-noche);
   font: 500 13.5px/1.2 var(--font-cuerpo);
 }
 .fijo-nuevo-boton:disabled {
   opacity: 0.45;
 }
+/* La acción que quita algo: contorno, para que no compita con Guardar. */
 .fijo-nuevo-boton-ambar {
-  background: var(--color-ambar-suave);
-  color: var(--color-ambar);
+  background: var(--color-papel);
+  border: 1px solid var(--color-neutro-barra);
+  color: var(--color-terra-texto);
 }
 .fijo-nuevo-cancelar {
   color: var(--color-gris);
@@ -2545,6 +2533,7 @@
 .corregir-atras {
   display: inline-flex;
   align-items: center;
+  gap: 6px;
   min-height: var(--spacing-toque);
   margin-bottom: 4px;
 }
@@ -3197,6 +3186,11 @@ a.enlace-accion:hover {
 }
 .fila > :last-child {
   flex: 0 0 auto;
+}
+/* Una fila que es solo texto —los avisos cuando no hay botón que ofrecer— no
+   puede quedarse sin encoger: con la regla de arriba se salía por la derecha. */
+.fila > .fila-texto:last-child {
+  flex: 1 1 auto;
 }
 .fila dd,
 .fila dt {
@@ -3899,6 +3893,20 @@ a.fila:hover {
 .aviso-icono svg {
   width: 19px;
   height: 19px;
+}
+.aviso-todo {
+  margin-top: 6px;
+}
+.aviso-todo summary {
+  min-height: var(--spacing-toque);
+  display: flex;
+  align-items: center;
+  text-decoration: underline;
+  cursor: pointer;
+  list-style: none;
+}
+.aviso-todo summary::-webkit-details-marker {
+  display: none;
 }
 .aviso-cuando {
   display: flex;

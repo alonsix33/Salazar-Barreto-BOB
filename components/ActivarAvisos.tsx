@@ -105,13 +105,29 @@ export function useAvisosPush() {
 export function ActivarAvisos() {
   const { estado, activar, desactivar } = useAvisosPush()
   const T = COPYS.ajustes
-  const sinPoder = estado === 'no-soportado' || estado === 'sin-configurar'
+  /**
+   * Cada motivo por el que no se puede dice **qué hacer**. «Este teléfono no
+   * puede» a secas dejaba a quien usa iPhone sin saber que basta con poner la
+   * app en la pantalla de inicio, y a quien dijo que no una vez, sin camino de
+   * vuelta: el navegador no vuelve a preguntar, y eso solo se cambia desde los
+   * ajustes del teléfono.
+   */
+  const nota =
+    estado === 'no-soportado'
+      ? esIphoneSinInstalar()
+        ? T.avisosIphone
+        : T.avisosNoDisponibles
+      : estado === 'sin-configurar'
+        ? T.avisosSinConfigurar
+        : estado === 'bloqueado'
+          ? T.avisosBloqueados
+          : T.avisosNota
   return (
     <div className="fila">
       <span className="fila-texto">
         <span className="tipo-cuerpo-lista">{T.avisos}</span>
         <span className="tipo-contexto text-gris fila-detalle">
-          {sinPoder ? T.avisosNoDisponibles : estado === 'bloqueado' ? T.avisosBloqueados : T.avisosNota}
+          {nota}
         </span>
       </span>
       {estado === 'activado' && (
@@ -126,4 +142,12 @@ export function ActivarAvisos() {
       )}
     </div>
   )
+}
+
+/** iPhone o iPad abierto en el navegador, sin estar instalada como app. */
+function esIphoneSinInstalar(): boolean {
+  if (typeof navigator === 'undefined') return false
+  const esApple = /iPhone|iPad|iPod/.test(navigator.userAgent)
+  const instalada = window.matchMedia('(display-mode: standalone)').matches
+  return esApple && !instalada
 }
