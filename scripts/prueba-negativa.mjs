@@ -22,6 +22,18 @@ const RAIZ = path.resolve(import.meta.dirname, '..')
 
 /** `[archivo, descripción, buscar, reemplazar]` */
 const DEFECTOS = [
+  // Qué cambió en la cuota. Si esto explica algo que no suma, miente con cifras.
+  ['calculo/cambio.ts', 'explicar un cambio aunque las filas no sumen la diferencia',
+    'if (suma !== delta) {', 'if (false) {'],
+  ['calculo/cambio.ts', 'repartir como redondeo una diferencia que no lo es',
+    'if (Math.abs(residuo) > TOLERANCIA) {', 'if (false) {'],
+  ['calculo/cambio.ts', 'tratar por porcentaje un gasto que no pagan todos',
+    'const exacto = vaAparte(g)', 'const exacto = false'],
+  ['calculo/cambio.ts', 'decir «pagas menos» cuando el saldo a favor cubre la cuota entera',
+    'if (centimos(B.total) === 0 && centimos(B.credito) > 0) {', 'if (false) {'],
+  ['calculo/cambio.ts', 'sumar el saldo a favor en vez de restarlo',
+    'const dCredito = -(centimos(B.credito) - centimos(A.credito))',
+    'const dCredito = centimos(B.credito) - centimos(A.credito)'],
   ['calculo/calcularMes.ts', 'no exigir las siete lecturas del mes',
     'if (faltanLecturas.length > 0) {', 'if (false) {'],
   ['calculo/calcularMes.ts', 'ignorar los extras guardados y mirar solo el borrador',

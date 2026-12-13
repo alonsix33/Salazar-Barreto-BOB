@@ -349,11 +349,91 @@ export const COPYS = {
   },
 
   // ── Bob ────────────────────────────────────────────────────────────────
+  // ── Qué cambió en la cuota frente al mes anterior ──────────────────────
+  /**
+   * Las frases de `lib/cambio.ts`. Aquí no hay ni una cifra: llegan ya
+   * formateadas. Lo que sí hay es la conjugación, que es lo que se rompe.
+   *
+   * La regla que lo sostiene: **solo se conjuga lo que el sistema conoce**
+   * (la luz, el agua común, tu agua, el saldo a favor). El concepto que
+   * escribió quien administra —«Arreglo puerta principal», «Pintura
+   * fachada»— no tiene género ni número que se pueda adivinar, así que nunca
+   * entra en medio de una frase: va detrás de dos puntos, tal cual.
+   */
+  cambio: {
+    mas: (monto: string, mes: string) => `Pagas S/ ${monto} más que en ${mes}`,
+    menos: (monto: string, mes: string) => `Pagas S/ ${monto} menos que en ${mes}`,
+    casiIgual: (mes: string) => `Pagas casi lo mismo que en ${mes}`,
+    igual: (mes: string) => `Pagas lo mismo que en ${mes}`,
+    cubierto: 'Este mes no pagas nada',
+    cubiertoMotivo: (monto: string) => `Tu saldo a favor cubre toda la cuota (S/ ${monto}).`,
+    vuelve: 'Este mes vuelves a pagar tu cuota',
+    vuelveMotivo: (mes: string) => `En ${mes} no pagaste porque tenías saldo a favor.`,
+    nadaCambio: 'No cambió nada en tu cuota.',
+    seCompensan: 'Unos gastos subieron y otros bajaron, y casi se compensan.',
+    soloPequenos: 'Solo hubo cambios pequeños.',
+    variosCambios: 'Por varios cambios; ninguno pesa más que el resto.',
+    porque: (frase: string) => `Sobre todo porque ${frase}.`,
+    conocidos: {
+      luz: { titulo: 'Luz de áreas comunes', sube: 'la luz de áreas comunes vino más alta', baja: 'la luz de áreas comunes vino más baja' },
+      'agua-comun': { titulo: 'Agua de áreas comunes', sube: 'se gastó más agua en las áreas comunes', baja: 'se gastó menos agua en las áreas comunes' },
+      'tu-agua': { titulo: 'Tu agua', sube: 'gastaste más agua', baja: 'gastaste menos agua' },
+    },
+    aguaMasCara: 'el agua costó más por m³',
+    aguaMasBarata: 'el agua costó menos por m³',
+    saldoTitulo: 'Saldo a favor',
+    porSaldoDescontado: 'Sobre todo porque se descontó tu saldo a favor.',
+    porSaldoQueYaNo: (mes: string) => `Sobre todo porque en ${mes} tenías un saldo a favor y este mes ya no.`,
+    porGastoNuevo: (concepto: string) => `Sobre todo por un gasto nuevo: ${concepto}.`,
+    porGastoQueYaNo: (mes: string, concepto: string) => `Sobre todo porque ya no está un gasto de ${mes}: ${concepto}.`,
+    porGastoConfirmado: (concepto: string) => `Sobre todo porque ya se confirmó un gasto: ${concepto}.`,
+    porGastoQueSubio: (concepto: string) => `Sobre todo por un gasto que subió: ${concepto}.`,
+    porGastoQueBajo: (concepto: string) => `Sobre todo por un gasto que bajó: ${concepto}.`,
+    entreTodos: 'entre los siete',
+    entreAlgunos: (cuantos: string) => `entre los ${cuantos} que lo pagan`,
+    enPartesIguales: (entre: string) => `en partes iguales ${entre}`,
+    detalleNuevo: (monto: string, entre: string) => `Gasto nuevo de este mes: S/ ${monto} ${entre}.`,
+    detalleConfirmado: (monto: string, entre: string) => `Ya se confirmó el monto: S/ ${monto} ${entre}.`,
+    detalleYaNo: (mes: string, monto: string, entre: string) => `Solo en ${mes}: S/ ${monto} ${entre}.`,
+    detalleMonto: (ahora: string, mes: string, antes: string) => `S/ ${ahora} este mes; en ${mes}, S/ ${antes}.`,
+    detalleM3: (ahora: string, mes: string, antes: string) => `${ahora} m³ este mes; en ${mes}, ${antes} m³.`,
+    detalleComunSinCobroAhora: (mes: string, antes: string) => `Este mes no se cobró; en ${mes}, ${antes} m³.`,
+    detalleComunSinCobroAntes: (ahora: string, mes: string) => `${ahora} m³ este mes; en ${mes} no se cobró.`,
+    detalleTuAgua: (ahora: string, mes: string, antes: string) => `Gastaste ${ahora} m³; en ${mes}, ${antes} m³.`,
+    detalleTuAguaIgual: (m3: string, mas: boolean) => `Gastaste lo mismo (${m3} m³), pero el m³ costó ${mas ? 'más' : 'menos'}.`,
+    detalleSaldoLosDos: (ahora: string, mes: string, antes: string) => `Se descontó S/ ${ahora}; en ${mes}, S/ ${antes}.`,
+    detalleSaldoAhora: (monto: string) => `Se descontó S/ ${monto} que tenías a favor.`,
+    detalleSaldoAntes: (mes: string, monto: string) => `En ${mes} se te descontó S/ ${monto}; este mes ya no.`,
+    menores: 'Otros cambios pequeños',
+    enLetras: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete'],
+  },
+
   bob: {
     nombre: 'Bob',
     subtitulo: 'lee todo el historial',
     campo: 'Escribe tu pregunta',
-    sugeridas: ['¿Cuánto debo este mes?', '¿Por qué subió el agua?', '¿Quién falta por pagar?'],
+    invitacion: 'Pregúntame lo que quieras sobre los números del edificio.',
+    sugeridas: ['¿Por qué pago más o menos este mes?', '¿En qué se fue la plata?', '¿Cómo va el año?', '¿Quién falta por pagar?'],
+    /**
+     * Lo que dice cuando una pregunta concreta no salió. Sin disculpa y sin
+     * hablar de sí mismo: qué pasó y qué se puede hacer.
+     */
+    /**
+     * Lo primero que dice al abrirse, antes de que nadie pregunte: cómo está
+     * lo de uno este mes. Es la pregunta que casi todos vienen a hacer, ya
+     * contestada.
+     */
+    apertura: {
+      sinRegistrar: (mes: string, monto: string) => `Tu cuota de ${mes} es S/ ${monto} y todavía no hay pago tuyo registrado.`,
+      conSaldo: (mes: string, cuota: string, toca: string) =>
+        `Tu cuota de ${mes} es S/ ${cuota}. Como tienes saldo a favor, te toca transferir S/ ${toca}.`,
+      enVerificacion: (mes: string, monto: string) => `Ya avisaste tu pago de ${mes}, S/ ${monto}. Falta que lo confirmen contra el banco.`,
+      alDia: (mes: string, monto: string) => `Tu cuota de ${mes}, S/ ${monto}, ya está pagada y confirmada.`,
+      faltaParte: (mes: string, monto: string) => `De tu cuota de ${mes}, S/ ${monto}, entró una parte y falta el resto.`,
+      sinCobro: (mes: string) => `En ${mes} no pagas nada: tu saldo a favor cubre toda la cuota.`,
+    },
+    sugeridasPorPagar: ['¿Cómo pago?', '¿Por qué pago más o menos este mes?', '¿En qué se fue la plata?'],
+    noSalio: 'Esa no la pude responder bien. Pregúntamela con otras palabras, o dime el mes o el gasto que quieres ver.',
     /**
      * Lo que se ve mientras se espera la respuesta. Una sola frase fija, por
      * más cierta que sea la primera vez, se vuelve ruido a la centésima
