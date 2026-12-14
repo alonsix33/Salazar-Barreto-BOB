@@ -32,7 +32,9 @@ export function HojaPagosPasados({
 }: {
   publicados: readonly { mes: MesId; etiqueta: string }[]
 }) {
-  const [mes, setMes] = useState<MesId>(publicados[0]?.mes ?? ('2026-01' as MesId))
+  // Abre en el penúltimo: los pagos del último ya están en el panel. Si solo
+  // hay uno publicado, ese.
+  const [mes, setMes] = useState<MesId>(publicados[1]?.mes ?? publicados[0]?.mes ?? ('2026-01' as MesId))
 
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['mes', mes],
@@ -104,7 +106,13 @@ export function HojaPagosPasados({
         {!isPending && !isError && data && !data.resultado.valido && (
           <Fallo>{data.resultado.motivoInvalido ?? COPYS.error.noSePudo}</Fallo>
         )}
-        {filas?.map((p) => <RegistrarPago key={p.dpto} pago={p} mes={mes} />)}
+        {filas && (
+          <ul className="tarjeta tarjeta-lista lista admin-pagos-pasados">
+            {filas.map((p) => (
+              <RegistrarPago key={p.dpto} pago={p} mes={mes} />
+            ))}
+          </ul>
+        )}
       </div>
     </Hoja>
   )

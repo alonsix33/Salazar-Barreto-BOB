@@ -66,6 +66,7 @@ export function HojaGastosFijos({
         <h2 className="tipo-titulo-hoja pagar-titulo">{COPYS.gastosFijos.titulo}</h2>
         <p className="tipo-cuerpo-chico text-gris pagar-intro">{COPYS.gastosFijos.intro(desde)}</p>
 
+        <div className="tarjeta tarjeta-lista fijo-lista">
         {gastosFijos.map((g) =>
           g.activo ? (
             <FilaFijo
@@ -97,6 +98,7 @@ export function HojaGastosFijos({
             </div>
           ),
         )}
+        </div>
 
         <NuevoFijo
           existentes={gastosFijos.map((g) => g.concepto)}

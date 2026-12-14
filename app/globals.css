@@ -1618,89 +1618,181 @@
 .admin-pantalla {
   padding-bottom: 40px;
 }
-.admin-barra {
-  padding: 22px var(--spacing-pantalla) 0;
-}
-.admin-cabecera {
-  padding: 20px var(--spacing-pantalla) 0;
-}
-.admin-subtitulo {
-  margin: 8px 0 0;
-}
-.admin-seccion {
-  padding: var(--spacing-seccion-corta) var(--spacing-pantalla) 0;
-}
-.admin-seccion-final {
+.admin-columna {
   padding-bottom: 20px;
 }
-.admin-cierre-mes {
-  margin: 10px 0 0;
-  color: var(--color-sobre-noche);
+.admin-seccion-final {
+  padding: 6px 4px 20px;
 }
-.admin-cierre-texto {
-  margin: 8px 0 18px;
-}
-.admin-subgrupo {
-  margin: 18px 0 10px;
-}
-/* Lo ya confirmado se recoge: no pide ninguna acción. */
-.admin-recogido {
-  margin-top: 18px;
-}
-.admin-recogido-titulo {
-  min-height: var(--spacing-toque);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-}
-.admin-enlace-pagos {
-  display: block;
-  margin-top: 14px;
-  min-height: var(--spacing-toque);
-  text-align: left;
-}
-/* Cuatro accesos en dos columnas. En 320 px caben igual: cada uno ocupa la
-   mitad y el texto envuelve, no desborda. */
-.admin-rejilla {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.admin-acceso {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 118px;
-  padding: var(--spacing-interior-chico);
-  border-radius: var(--radius-bloque);
-  background: var(--color-papel);
-  border: 1px solid var(--color-borde-tarjeta);
-  text-align: left;
-}
-.admin-acceso-icono {
-  width: 34px;
-  height: 34px;
-  margin-bottom: 6px;
+
+/* El número del departamento en un círculo: gris si pide algo, verde si ya
+   está hecho, noche si es el que toca ahora. Lo usan pagos y lecturas. */
+.num-dpto {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-pildora);
   background: var(--color-neutro-suave);
   color: var(--color-tinta);
+  font: 600 13px/1 var(--font-cuerpo);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--duracion-mes) var(--ease-entrada),
+    color var(--duracion-mes) var(--ease-entrada);
 }
-.admin-acceso-titulo {
-  overflow-wrap: anywhere;
+.num-dpto-hecho {
+  background: var(--color-verde-suave);
+  color: var(--color-verde-oscuro);
 }
-.admin-acceso-nota {
-  overflow-wrap: anywhere;
+.num-dpto-parte {
+  background: var(--color-ambar-suave);
+  color: var(--color-ambar);
 }
-.admin-seccion-titulo {
-  margin-bottom: 12px;
+.num-dpto-ahora {
+  background: var(--color-noche);
+  color: var(--color-sobre-noche);
 }
-.admin-texto {
-  margin: 0 0 16px;
+
+/* Una cifra de fila: decimales del mismo color y más chicos. */
+.cifra-fila {
+  font: 600 19px/1 var(--font-cifra);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
+.cifra-fila-lista {
+  font-size: 16px;
+}
+.cifra-fila-decimales {
+  font-size: 0.68em;
+  letter-spacing: 0;
+}
+
+/* El botón chico de una fila: «Confirmar», «Registrar», «Escribir monto». */
+.boton-mini {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 6px 16px;
+  border-radius: var(--radius-pildora);
+  font: 600 13.5px/1.2 var(--font-cuerpo);
+  text-align: center;
+  transition: transform var(--duracion-toque) var(--ease-entrada);
+}
+.boton-mini:active {
+  transform: scale(0.96);
+}
+.boton-mini-noche {
+  background: var(--color-noche);
+  color: var(--color-sobre-noche);
+}
+.boton-mini-claro {
+  background: var(--color-neutro-suave);
+  color: var(--color-tinta);
+}
+.boton-mini[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* La barra de los siete, delgada: es contexto, no protagonista. */
+.siete.siete-delgada {
+  height: 10px;
+  align-items: stretch;
+  margin-bottom: 6px;
+}
+.siete.siete-delgada .siete-barra {
+  height: 10px;
+}
+.admin-pagos {
+  padding-bottom: 8px;
+}
+.admin-pagos-lista {
+  margin-top: 6px;
+}
+.admin-al-dia {
+  margin: 14px 0 10px;
+}
+.admin-pago + .admin-pago .fila,
+.admin-pagos-lista > li + li > .fila,
+.admin-pagos-lista > li + li .admin-recogido-resumen {
+  border-top: 1px solid var(--color-linea);
+}
+.admin-pago:first-child > .fila {
+  border-top: 0;
+}
+.admin-pago-texto {
+  margin-top: 4px;
+}
+/* La pregunta de confirmar se abre debajo de su fila. */
+.admin-pago-pregunta {
+  margin: -4px 0 16px;
+  padding: 16px;
+  border-radius: var(--radius-bloque);
+  background: var(--color-neutro-apenas);
+  animation: subir var(--duracion-entrada) var(--ease-entrada) both;
+}
+.admin-pago-si {
+  margin-top: 14px;
+  min-height: var(--spacing-boton-medio);
+}
+.admin-pago-otras {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.admin-pago-otras > * {
+  flex: 1;
+  padding: 6px 10px;
+  white-space: nowrap;
+}
+.admin-pago-no {
+  color: var(--color-gris);
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-pago-pregunta {
+    animation: none;
+  }
+}
+
+/* Lo ya confirmado se recoge en una fila que se despliega. */
+.admin-recogido-resumen {
+  cursor: pointer;
+  list-style: none;
+}
+.admin-recogido-resumen::-webkit-details-marker {
+  display: none;
+}
+.admin-recogido-flecha {
+  display: flex;
+  transition: transform var(--duracion-toque) var(--ease-entrada);
+}
+.admin-recogido[open] .admin-recogido-flecha {
+  transform: rotate(90deg);
+}
+.admin-recogido-lista .fila {
+  border-top: 1px solid var(--color-linea);
+}
+
+/* Una lista cuyas filas van envueltas en `<li>`: la primera sin línea. */
+.lista > li:first-child > .fila {
+  border-top: 0;
+}
+
+/* Herramientas: la fila entera es el botón. */
+.admin-acceso {
+  cursor: pointer;
+}
+.admin-pagos-pasados {
+  margin-top: 16px;
+}
+
+/* Filas de las hojas que todavía no pasan a tarjeta. */
 .admin-nota {
   margin: 14px 0 0;
 }
@@ -1718,63 +1810,18 @@
   flex: 0 0 auto;
   padding: 8px 12px;
 }
-.admin-pago {
-  background: var(--color-papel);
-  border-radius: var(--radius-bloque);
-  border: 1px solid var(--color-borde-tarjeta);
-  padding: var(--spacing-interior-chico);
-  margin-bottom: 10px;
-}
-.admin-pago-detalle {
-  margin-top: 5px;
-}
-.admin-pago-texto {
-  margin: 12px 0 0;
-}
-/* Reemplaza al botón de confirmar cuando el pago ya está confirmado. Mismo
-   verde que `.calculo-cuadre` para "esto ya está resuelto". */
-.admin-pago-confirmado {
-  /* Una línea de estado, no una píldora: con fondo y bordes redondos se leía
-     como un botón más, justo debajo de donde antes estaba el de confirmar. */
-  margin-top: 12px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--color-verde-oscuro);
-}
-.admin-pago-pregunta {
-  margin-top: 14px;
-}
 .admin-pago-boton {
-  /* Mismo botón sin centrar que `.midpto-boton-pagar`: el texto quedaba
-     pegado a la izquierda en un botón de `width:100%`. Es justo este botón
-     el que llevaba al vecino a creer que la app estaba rota. */
   margin-top: 14px;
   width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
-  /*
-   * `min-height`, no `height`: con letra grande de accesibilidad
-   * "Confirmar contra el estado de cuenta" pasa a dos líneas, y una altura
-   * fija recortaba la píldora dejando la segunda línea en texto blanco
-   * sobre el fondo crema de la tarjeta —el botón "se rompía" justo en la
-   * acción principal del panel de administración.
-   */
   min-height: var(--spacing-toque);
   padding: 8px 14px;
   border-radius: var(--radius-pildora);
   background: var(--color-noche);
   color: var(--color-sobre-noche);
   font: 400 13.5px/1.3 var(--font-cuerpo);
-}
-/* Secundario: para el caso raro de un monto distinto de la cuota. */
-.admin-pago-otro {
-  margin-top: 8px;
-  width: 100%;
-  color: var(--color-gris);
-  font: 400 12.5px/1.3 var(--font-cuerpo);
-  text-decoration: underline;
 }
 .admin-accion {
   width: 100%;
@@ -1786,21 +1833,15 @@
   border-bottom: 1px solid var(--color-linea);
   text-align: left;
 }
-/* El estado de Bob, debajo de las acciones. Texto corriente, que se ajusta
-   solo: el motivo puede ser una frase larga y no puede desbordar en un móvil. */
+/* El estado de Bob, debajo de las herramientas. Texto corriente, que se
+   ajusta solo: el motivo puede ser una frase larga. */
 .admin-estado-bob {
-  margin-top: 22px;
-  padding-top: var(--spacing-fila-alta);
-  border-top: 1px solid var(--color-linea);
+  margin-top: 8px;
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
-.admin-salir-form {
-  margin: 0;
-}
 .admin-salir {
-  margin-top: 22px;
-  height: var(--spacing-toque);
+  margin-top: 10px;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -1938,7 +1979,24 @@
 }
 
 /* Paso 1 · las lecturas */
+.lecturas-tarjeta {
+  margin-top: 18px;
+  padding: 18px 20px 8px;
+}
+.lecturas-resumen {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.lecturas-lista {
+  margin-top: 8px;
+}
 .lectura-fila {
+  cursor: pointer;
+}
+/* La misma fila en «corregir un mes», que todavía no pasa a tarjeta. */
+.lectura-fila:not(.fila) {
   width: 100%;
   display: flex;
   align-items: center;
@@ -1947,11 +2005,38 @@
   padding: var(--spacing-fila-alta) 0;
   border-bottom: 1px solid var(--color-linea);
 }
+.lectura-valor {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
 .lectura-anterior {
   margin-top: 5px;
 }
 .lectura-consumo {
   margin-top: 6px;
+}
+/*
+ * La fila que toca ahora, con un fondo suave.
+ *
+ * El fondo sale 12px hacia cada lado y el ancho crece lo mismo: con solo el
+ * margen negativo la fila conservaba su ancho y todo el bloque se corría a la
+ * izquierda —el sombreado no seguía el margen de la tarjeta y «Escribir»
+ * quedaba fuera de la columna de las cifras—. Las líneas de arriba y de abajo
+ * se apagan para que el fondo no quede cortado por una raya.
+ */
+.fila.lectura-ahora {
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding-left: 12px;
+  padding-right: 12px;
+  border-radius: var(--radius-icono);
+  border-top-color: transparent;
+  background: var(--color-terra-apenas);
+}
+li:has(> .lectura-ahora) + li > .fila {
+  border-top-color: transparent;
 }
 .cierre-correccion {
   margin-bottom: 18px;
@@ -2136,16 +2221,23 @@
   text-decoration: underline;
   align-self: flex-start;
 }
-.fijos-suman {
+.fijos-total {
   margin-top: 18px;
-  background: var(--color-noche);
-  color: var(--color-sobre-noche);
-  border-radius: var(--radius-bloque);
-  padding: var(--spacing-interior);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+}
+.cifra-grande.fijos-total-cifra {
+  margin: 12px 0 10px;
+}
+/* Los gastos fijos en tarjeta blanca: línea arriba de cada fila, no abajo. */
+.fijo-lista {
+  margin-top: 12px;
+}
+.fijo-lista > .fijo-fila,
+.fijo-lista > .admin-fila {
+  border-bottom: 0;
+  border-top: 1px solid var(--color-linea);
+}
+.fijo-lista > :first-child {
+  border-top: 0;
 }
 
 /* Paso 5 · lo puntual */
@@ -2266,6 +2358,7 @@
 .atencion-nota {
   margin-top: 9px !important;
 }
+/* Corregir un mes los usa todavía. */
 .revision-etiqueta {
   margin: 22px 0 6px;
 }
@@ -2279,26 +2372,45 @@
 .revision-dif {
   flex: 0 0 auto;
 }
+.revision-total {
+  margin-top: 18px;
+}
+.cifra-grande.revision-total-cifra {
+  margin: 20px 0 14px;
+}
+.revision-total-nota {
+  margin-top: 6px;
+}
+/* El mes no cuadra: una tarjeta ámbar con la causa y el camino de vuelta. */
+.tarjeta.revision-bloqueo {
+  margin-top: 18px;
+  margin-bottom: 12px;
+  background: var(--color-ambar-suave);
+  box-shadow: none;
+}
+.revision-bloqueo-titulo {
+  margin: 8px 0 0;
+  text-wrap: pretty;
+}
+.revision-bloqueo .cuadre-motivos {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+.revision-arreglar {
+  margin-top: 18px;
+}
+.revision-apagada {
+  opacity: 0.5;
+}
+.revision-apagada-nota {
+  margin: 10px 4px 0;
+}
 .revision-cuadre {
-  margin-top: 22px;
+  margin: 12px 0 0;
 }
-.revision-cuadre-fila {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 0;
-}
-.revision-creditos-nota {
-  margin: 0 0 6px;
-}
-.revision-cuadre-total {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  padding-top: 13px;
-  border-top: 1px solid var(--color-neutro-barra);
-  margin-top: 5px;
+.revision-cuadre dd {
+  flex: 0 0 auto;
 }
 
 /* Paso 7 · publicar */
@@ -2348,83 +2460,70 @@
 }
 
 /* Confirmación */
-.publicado {
+.publicado-cabeza {
   text-align: center;
+  padding-top: 8px;
+  margin-bottom: 20px;
 }
-/* «Avísales a los demás»: el mensaje listo para copiar y el botón de WhatsApp. */
-.avisar {
-  margin-top: 18px;
-  padding: 16px;
-  border-radius: var(--radius-tarjeta);
-  background: var(--color-neutro-suave);
-  text-align: left;
-}
-.avisar-titulo {
-  margin-bottom: 8px;
-}
-.avisar-mensaje {
-  color: var(--color-tinta);
-  white-space: pre-wrap;
-  margin-bottom: 12px;
-}
-.avisar-acciones {
-  display: flex;
-  gap: 8px;
-}
-.avisar-copiar,
-.avisar-wa {
-  /* `min-height` de 44px, no el ~40px que dejaba el padding a solas. */
-  flex: 1;
-  min-height: var(--spacing-toque);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  padding: 12px 10px;
-  border-radius: var(--radius-chico);
-  font: 500 13.5px/1.2 var(--font-cuerpo);
-}
-.avisar-copiar {
-  background: var(--color-papel);
-  color: var(--color-tinta);
-  border: 1px solid var(--color-linea);
-}
-.avisar-wa {
-  background: var(--color-verde);
-  color: var(--color-sobre-noche);
-}
+/* El check entra con un rebote corto: el mes quedó publicado. */
 .publicado-icono {
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-bloque);
+  width: 68px;
+  height: 68px;
+  border-radius: var(--radius-pildora);
   background: var(--color-verde-suave);
-  color: var(--color-verde);
+  color: var(--color-verde-oscuro);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin: 20px 0 22px;
+  margin: 8px 0 20px;
+  animation: rebote 0.5s var(--ease-entrada) both;
+}
+@keyframes rebote {
+  0% { transform: scale(0.4); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .publicado-icono {
+    animation: none;
+  }
 }
 .publicado-titulo {
-  margin: 0 0 var(--spacing-interior-chico);
-}
-.publicado-total {
-  display: flex;
-  align-items: baseline;
-  gap: var(--spacing-cifra);
-  margin: 0;
+  margin: 0 0 8px;
 }
 .publicado-nota {
-  margin: 0 0 var(--spacing-interior);
+  margin: 0;
+  text-wrap: pretty;
 }
-.publicado-noche {
+.cifra-grande.publicado-total {
+  margin: 14px 0 12px;
+}
+.publicado-volver {
+  margin-top: 16px;
+}
+/* «Avísales por WhatsApp»: el mensaje como globo de chat y un botón. */
+.avisar {
   text-align: left;
-  margin-top: var(--spacing-interior-chico);
 }
-.publicado-noche-mes {
-  margin: 0 0 var(--spacing-fila-alta);
+.avisar .titulo-seccion {
+  margin: 24px 4px 10px;
 }
-.publicado-noche-nota {
-  margin: var(--spacing-etiqueta) 0 0;
+/* Dentro del cierre los títulos de sección necesitan aire debajo: no están
+   en una `.columna` que lo ponga. */
+.cierre-cuerpo .titulo-seccion-fila {
+  margin: 24px 4px 10px;
+}
+.avisar-mensaje {
+  background: var(--color-verde-suave);
+  color: var(--color-tinta);
+  border-radius: 18px 18px 18px 6px;
+  padding: 14px 16px;
+  margin: 0 0 16px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.avisar-copiar {
+  margin-top: 6px;
 }
 
 .cargos-nota {

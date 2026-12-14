@@ -3,8 +3,7 @@
 import { COPYS } from '@/lib/copys'
 import { fmt } from '@/lib/calculo/redondeo'
 import { Hoja } from '@/components/hojas/Hoja'
-import { TarjetaNoche } from '@/components/ui/TarjetaNoche'
-import { Cifra } from '@/components/ui/Cifra'
+import { CifraGrande } from '@/components/ui/CifraGrande'
 import { AvisarWhatsapp, urlApp } from './AvisarWhatsapp'
 
 /** La pantalla de confirmación del paso 7. `04-cierre-del-mes.md`. */
@@ -22,38 +21,26 @@ export function Publicado({
   return (
     <Hoja titulo={COPYS.cierre.publicado(mes)} altura="alta">
       <div className="cierre-cuerpo publicado">
-        <span className="publicado-icono" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M5 13l4 4L19 7" />
-          </svg>
-        </span>
-        <h2 className="tipo-titulo-hoja publicado-titulo">{COPYS.cierre.publicado(mes)}</h2>
-        <p className="tipo-cuerpo-chico text-gris publicado-nota">{COPYS.cierre.publicadoTexto}</p>
-        {/* La tarjeta noche que el prototipo pone en esta pantalla: el total del
-            mes, que es lo que el ojo busca primero al cerrar el flujo. `02` §4.1.
-            La versión anterior la había perdido, dejando todo sobre crema. */}
-        <TarjetaNoche className="publicado-noche">
-          <p className="tipo-etiqueta-seccion text-sobre-noche-etiqueta publicado-noche-mes">
-            {mes}
+        <div className="publicado-cabeza">
+          <span className="publicado-icono" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+          <h2 className="tipo-titulo-hoja publicado-titulo">{COPYS.cierre.publicado(mes)}</h2>
+          <p className="tipo-cuerpo text-gris publicado-nota">{COPYS.cierre.publicadoTexto}</p>
+        </div>
+        {/* El total del mes en la tarjeta noche, con los céntimos chicos como
+            la cuota del vecino: es lo que el ojo busca al cerrar el flujo. */}
+        <section className="tarjeta tarjeta-noche">
+          <p className="tipo-etiqueta-seccion text-sobre-noche-contexto">{COPYS.cierre.totalDe(mes.toLowerCase())}</p>
+          <CifraGrande valor={total} tamano="secundaria" sobreNoche className="publicado-total" />
+          <p className="tipo-cuerpo-medio text-sobre-noche-cuerpo">
+            {cuadra ? COPYS.cierre.repartidoCuadro : COPYS.cierre.repartido}
           </p>
-          {/* `<Cifra>`, no un `<span>` a mano: es la misma regla de "una sola
-              copia" del `06` §7 aplicada a la interfaz. Este monto duplicaba
-              el marcado de `Cifra` sin su protección contra desborde, y con
-              letra grande de accesibilidad el total se cortaba contra el
-              borde del marco sin ningún indicio del dígito que faltaba. */}
-          <Cifra
-            valor={total}
-            tamano="secundaria-menor"
-            simbolo
-            sobreNoche
-            className="publicado-total"
-          />
-          <p className="tipo-cuerpo-chico text-sobre-noche-contexto publicado-noche-nota">
-            repartido entre los siete{cuadra ? ' · el agua cuadró exacto' : ''}
-          </p>
-        </TarjetaNoche>
+        </section>
         <AvisarWhatsapp mensaje={COPYS.avisar.mensajePublicado(mes, fmt(total), urlApp())} />
-        <button type="button" onClick={onVolver} className="cierre-boton">
+        <button type="button" onClick={onVolver} className="boton-texto publicado-volver">
           {COPYS.cierre.volverAlPanel}
         </button>
       </div>

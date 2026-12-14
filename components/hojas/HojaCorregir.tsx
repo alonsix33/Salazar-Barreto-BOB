@@ -550,6 +550,7 @@ function Pantallas({
           {atras()}
           <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.correccion.parteFijos}</h2>
           <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.fijosAviso(nombreMes(mes))}</p>
+        <div className="tarjeta tarjeta-lista fijo-lista">
           {datos.fijos.map((f) => {
             const n = cambios.fijos[f.concepto] ?? { monto: f.monto, anual: f.anual, activo: f.activo }
             return n.activo ? (
@@ -576,6 +577,7 @@ function Pantallas({
               </div>
             )
           })}
+        </div>
           <p className="tipo-contexto text-gris admin-nota">{COPYS.correccion.fijosNuevo}</p>
           <button type="button" onClick={volver} className="cierre-boton">
             {COPYS.correccion.listo}

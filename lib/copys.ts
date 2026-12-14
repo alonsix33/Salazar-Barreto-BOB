@@ -725,11 +725,16 @@ export const COPYS = {
     seguir: 'Seguir donde lo dejaste',
     // Paso 1
     lecturasTitulo: 'Las lecturas',
-    lecturasIntro: 'Al lado tienes la del mes pasado.',
-    contador: (hechas: number) => `${hechas} / 7`,
-    anterior: (valor: string) => `anterior ${valor}`,
-    consumo: (m3: string) => `consumo ${m3} m³`,
-    escribirLectura: 'escribir la lectura',
+    lecturasIntro: 'Lo que marca cada medidor. Al guardar una, se abre la siguiente.',
+    contador: (hechas: number) => `${hechas} de 7`,
+    faltanLecturas: (n: number) => (n === 0 ? 'todas listas' : n === 1 ? 'falta 1' : `faltan ${n}`),
+    anterior: (valor: string) => `el mes pasado ${valor}`,
+    mesPasado: (valor: string) => `El mes pasado: ${valor}`,
+    consumo: (m3: string) => `+${m3} m³`,
+    escribirLectura: 'Escribir',
+    guardarYSeguir: (dpto: string) => `Guardar y seguir con el ${dpto}`,
+    ayudaConsumo: (m3: string, promedio: string | null) =>
+      promedio === null ? `Consumo ${m3} m³` : `Consumo ${m3} m³ · su promedio ${promedio}`,
     // Sin pregunta al final: nada en la pantalla la contesta. Dice qué hacer.
     consumoAlto: (dpto: string) =>
       `Es más del doble de lo habitual del ${dpto}. Mira otra vez el medidor; si está bien, sigue.`,
@@ -815,9 +820,14 @@ export const COPYS = {
     faltaMonto: 'Escribe el monto',
     // Paso 4
     fijosTitulo: 'Los gastos que no cambian',
-    fijosIntro: 'Ya están puestos. Toca cualquiera si cambió de monto.',
+    fijosIntro: 'Ya están puestos. Toca el que haya cambiado este mes.',
     escribirMonto: 'Escribir monto',
     suman: 'Suman',
+    sumanAlMes: 'Suman al mes',
+    fijosConMonto: (con: number, total: number, falta: string | null) =>
+      falta === null
+        ? `Los ${total} con monto`
+        : `${con} de ${total} con monto · falta ${falta.charAt(0).toLowerCase()}${falta.slice(1)}`,
     confirmarSeguir: 'Confirmar y seguir',
     // Paso 5
     puntualTitulo: '¿Pasó algo fuera de lo normal?',
@@ -876,6 +886,11 @@ export const COPYS = {
     cuadraExacto: 'El agua cuadra exacto',
     cuadraAjustado: 'El agua cuadra · reparto ajustado',
     noCuadra: 'Los montos no cuadran',
+    cuadra: 'Cuadra',
+    faltaUnDato: 'Todavía falta un dato',
+    lasSieteCuotas: 'Las 7 cuotas',
+    asiQuedarian: 'Así quedarían las cuotas',
+    cuotasApagadas: 'Se ven apagadas mientras el mes no cuadre: así nadie toma una cifra mala por buena.',
     cuadraTexto:
       'Lo que pagan los siete más el área común es exactamente lo que facturó SEDAPAL.',
     loQuePagan: 'Lo que pagan los siete',
@@ -885,7 +900,7 @@ export const COPYS = {
     revisaLecturas: 'Revisa las lecturas para seguir',
     irALecturas: 'Ir a corregir las lecturas',
     irAlRecibo: 'Ir a corregir el recibo de agua',
-    frenteAlMesPasado: 'cambio frente al mes pasado',
+    frenteAlMesPasado: 'frente al mes pasado',
     incluyeAreaComun: (monto: string, m3: string) =>
       `Incluye S/ ${monto} del agua de área común (${m3} m³), repartida entre los siete.`,
     redondeo: 'Céntimos de redondeo',
@@ -909,6 +924,8 @@ export const COPYS = {
     publicar: (mes: string) => `Publicar ${mes}`,
     publicado: (mes: string) => `${mes} ya está publicado`,
     publicadoTexto: 'Los siete ya pueden ver sus cuotas y la nota del mes.',
+    repartido: 'Repartido entre los siete',
+    repartidoCuadro: 'Repartido entre los siete · el agua cuadró exacto',
     volverAlPanel: 'Volver al panel',
   },
 
@@ -972,6 +989,13 @@ export const COPYS = {
     preguntaConfirmar: (monto: string, dpto: string) =>
       `¿Ya viste los S/ ${monto} del ${dpto} en el estado de cuenta? Después no se puede deshacer desde aquí.`,
     siConfirmar: 'Sí, confirmar',
+    // El botón chico de cada fila: «Confirmar» si el vecino avisó, «Registrar»
+    // si el pago llegó sin aviso. Hacen lo mismo; cambia lo que se sabe antes.
+    confirmar: 'Confirmar',
+    registrar: 'Registrar',
+    detalleAviso: (monto: string, fecha: string) => `S/ ${monto} · avisó el ${fecha}`,
+    detalleSinAviso: (monto: string) => `S/ ${monto} · sin aviso todavía`,
+    detalleConfirmado: (monto: string, fecha: string) => `S/ ${monto} · confirmado el ${fecha}`,
     todaviaNo: 'Todavía no',
     otroMontoEtiqueta: (dpto: string) => `¿Cuánto entró del ${dpto}?`,
     // Confirmar pagos de un mes publicado que no es el último. `RegistrarPago`
@@ -979,15 +1003,11 @@ export const COPYS = {
     confirmarPasados: 'Confirmar pagos de un mes anterior',
     confirmarPasadosIntro: (mes: string) =>
       `Los siete departamentos de ${mes}, con el mismo botón de confirmar del mes actual.`,
-    // Reemplaza el botón de confirmar cuando el pago ya está confirmado —
-    // `HojaPagosPasados` muestra los siete departamentos de un mes elegido,
-    // no solo a quienes les falta, así que hace falta decir "esto ya está".
-    confirmadoEl: (fecha: string) => `Confirmado el ${fecha}`,
     faltaAun: (falta: number) =>
       `Le faltan S/ ${fmt(falta)} de este mes. Se suman a lo que le toca poner, y se confirman con su próximo pago.`,
   },
   avisar: {
-    titulo: 'Avísales a los demás',
+    titulo: 'Avísales por WhatsApp',
     copiar: 'Copiar el mensaje',
     copiado: '¡Copiado!',
     whatsapp: 'Abrir WhatsApp',
@@ -998,20 +1018,31 @@ export const COPYS = {
       `Vecinos, corregí el cierre de ${mes.toLowerCase()}. Revisen su cuota actualizada acá: ${url}`,
   },
   admin: {
-    cerrarSiguiente: 'Cerrar el mes siguiente',
-    cierrePasos: 'Siete pasos: lecturas, SEDAPAL, luz, gastos fijos, lo puntual, revisión y publicar. Se guarda solo en cada uno.',
-    cierrePaso: (paso: number) => `Vas por el paso ${paso} de 7. Se guarda solo en cada uno.`,
-    pagosDe: (mes: string) => `Pagos de ${mes}`,
+    loQueToca: 'Lo que toca ahora',
+    cerrarMes: (mes: string) => `Cerrar ${mes.toLowerCase()}.`,
+    pasoDe: (paso: number) => `Paso ${paso} de 7`,
+    cierrePasos: 'Lecturas, recibos y revisión. Unos diez minutos, y se guarda solo en cada paso.',
+    cierrePaso: (paso: number) => `Vas por el paso ${paso} de 7. Lo que hiciste ya está guardado.`,
+    empezar: (mes: string) => `Empezar ${mes.toLowerCase()}`,
+    seguirCon: (mes: string) => `Seguir con ${mes.toLowerCase()}`,
+    pagosDe: (mes: string) => `Pagos de ${mes.toLowerCase()}`,
+    confirmadosDe: (n: number) => `${n} de 7 confirmados`,
+    graficoPagos: (n: number) => `${n} de 7 pagos confirmados`,
     pagosAlDia: 'Nada por atender: todos los pagos de este mes están al día.',
-    avisaronConfirmar: 'Avisaron · falta confirmar',
-    sinAvisoTodavia: 'Sin aviso todavía',
-    faltaUnaParte: 'Pagaron, pero falta una parte',
-    confirmados: (n: number) => `Confirmados · ${n}`,
-    masAcciones: 'Todo lo demás',
+    confirmados: (n: number) => (n === 1 ? '1 confirmado' : `${n} confirmados`),
+    herramientas: 'Herramientas',
     notaCorregir: 'Lecturas, recibos, gastos, lo que sea',
     accesoFijos: 'Gastos fijos',
-    conceptos: 'conceptos',
+    notaFijos: (n: number, total: string) => `${n} conceptos · S/ ${total} al mes`,
+    accesoCargos: 'Cargos y créditos',
+    notaCargos: (concepto: string, dpto: string) =>
+      `${concepto.charAt(0).toUpperCase()}${concepto.slice(1)} del ${dpto}`,
+    notaSinCargos: 'Ninguno activo',
+    accesoPagosPasados: 'Pagos de un mes anterior',
+    notaPagosPasados: 'Confirmar lo que llegó tarde',
+    accesoExportar: 'Exportar el año en Excel',
     notaExportar: 'Un libro con todos los meses',
+    volver: 'Volver a Inicio',
     entrar: 'Administrar el edificio',
     pinTitulo: 'Administrar el edificio',
     pinTexto: 'La clave la tiene quien administra.',

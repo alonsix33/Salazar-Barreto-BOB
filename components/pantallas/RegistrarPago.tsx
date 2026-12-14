@@ -15,7 +15,11 @@ import { Fallo } from '@/components/ui/Fallo'
 import { mensajeDeError } from '@/lib/errores-ui'
 
 /**
- * Una fila de pago por verificar, con su botón de confirmar.
+ * Una fila de pago, con su botón chico de confirmar o registrar.
+ *
+ * Es un `<li>`: va dentro de la lista de pagos del panel y de la hoja de pagos
+ * de un mes anterior. Al tocar el botón, la fila se abre hacia abajo con la
+ * pregunta, el «Sí, confirmar» y la salida para cuando entró otro monto.
  *
  * Confirmar es lo único que mueve un pago a `confirmado` y por tanto lo único
  * que lo hace sumar al saldo. Lo hace una persona, contrastando contra el
@@ -65,103 +69,84 @@ export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
     },
   })
 
+  const monto = pago.cuota === null ? '—' : fmt(pago.cuota)
+  const confirmado = pago.estado === 'confirmado'
+  const detalle = confirmado
+    ? COPYS.pagos.detalleConfirmado(monto, fechaCorta(pago.fecha))
+    : pago.estado === 'aviso'
+      ? COPYS.pagos.detalleAviso(monto, fechaCorta(pago.fecha))
+      : COPYS.pagos.detalleSinAviso(monto)
+
   return (
-    <div className="admin-pago">
-      <div className="flex items-center gap-fila-x">
-        <span className="tipo-numero-dpto w-columna-dpto">{pago.dpto}</span>
-        <span className="min-w-0 flex-1">
-          <span className="tipo-cuerpo-chico block truncate">{pago.nombre}</span>
-          {/*
-           * Antes de `HojaPagosPasados`, `RegistrarPago` solo recibía pagos
-           * en `'aviso'` o sin nada (`PanelAdmin` manda los `'confirmado'`
-           * por otra vía, sin este componente): un dos-vías bastaba. Ahora
-           * `HojaPagosPasados` manda los siete departamentos de un mes,
-           * confirmados incluidos, y con dos vías un pago ya confirmado caía
-           * en el "toca para registrar el pago" —justo encima del aviso
-           * verde de abajo que dice lo contrario—. El aviso verde ya dice
-           * cuándo se confirmó; esta línea no tiene nada que añadir ahí.
-           */}
-          {pago.estado !== 'confirmado' && (
-            <span className="tipo-contexto-mini block text-gris admin-pago-detalle">
-              {pago.estado === 'aviso' ? `avisó el ${fechaCorta(pago.fecha)}` : 'toca para registrar el pago'}
-            </span>
-          )}
+    <li className="admin-pago">
+      <div className="fila">
+        <span className={`num-dpto ${confirmado ? (pago.falta > 0 ? 'num-dpto-parte' : 'num-dpto-hecho') : ''}`}>
+          {pago.dpto}
         </span>
-        <span className="tipo-monto-lista">{pago.cuota === null ? '—' : fmt(pago.cuota)}</span>
-      </div>
-      {pago.texto && <p className="tipo-contexto text-gris admin-pago-texto">«{pago.texto}»</p>}
-      {pago.estado === 'confirmado' ? (
-        <>
-          <p className="admin-pago-confirmado tipo-cuerpo-chico">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M5 13l4 4L19 7" />
-            </svg>
-            {COPYS.pagos.confirmadoEl(fechaCorta(pago.fecha))}
-          </p>
+        <span className="fila-texto">
+          <span className="tipo-cuerpo-lista truncate">{pago.nombre}</span>
+          <span className="tipo-contexto text-gris fila-detalle">{detalle}</span>
+          {/* Lo que escribió el vecino al avisar —«transferí desde la cuenta de
+              mi esposa»— se ve sin tocar nada: a veces es justo lo que hace
+              falta para encontrar el pago en el estado de cuenta. */}
+          {pago.texto && <span className="tipo-contexto text-gris admin-pago-texto">«{pago.texto}»</span>}
           {/* Pagó y está confirmado, pero la cuota es mayor que lo que entró
               —casi siempre porque el mes se corrigió después—. Lo que falta se
               suma a lo que le toca poner; aquí se dice en ámbar y en suave. */}
-          {pago.falta > 0 && (
-            <p className="tipo-contexto-chico text-ambar admin-pago-detalle">
-              {COPYS.pagos.faltaAun(pago.falta)}
-            </p>
+          {confirmado && pago.falta > 0 && (
+            <span className="tipo-contexto text-ambar admin-pago-texto">{COPYS.pagos.faltaAun(pago.falta)}</span>
           )}
-        </>
-      ) : (
-        <>
-          {confirmar.isError && <Fallo>{mensajeDeError(confirmar.error)}</Fallo>}
-          {preguntando ? (
-            <div className="admin-pago-pregunta" role="group" aria-label={`Confirmar el pago del ${pago.dpto}`}>
-              <p className="tipo-cuerpo-menor">
-                {COPYS.pagos.preguntaConfirmar(pago.cuota === null ? '—' : fmt(pago.cuota), pago.dpto)}
-              </p>
-              <button
-                type="button"
-                onClick={() => confirmar.mutate(undefined)}
-                aria-disabled={confirmar.isPending}
-                className="admin-pago-boton"
-              >
-                {confirmar.isPending ? 'Confirmando…' : COPYS.pagos.siConfirmar}
-              </button>
-              <button type="button" onClick={() => setPreguntando(false)} className="admin-pago-otro">
-                {COPYS.pagos.todaviaNo}
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setPreguntando(true)}
-              aria-label={`Confirmar contra el estado de cuenta el pago del ${pago.dpto}, ${pago.nombre}`}
-              className="admin-pago-boton"
-            >
-              Confirmar contra el estado de cuenta
-            </button>
-          )}
-          {/* El caso normal es pagar la cuota exacta; el botón de arriba asume
-              eso. Esto es para cuando entró un monto distinto: de más queda a
-              favor, de menos queda pendiente, y el balance del depto lo
-              arrastra. */}
-          {!preguntando && (
+        </span>
+        {!confirmado && !preguntando && (
           <button
             type="button"
-            onClick={() =>
-              abrir({
-                etiqueta: COPYS.pagos.otroMontoEtiqueta(pago.dpto),
-                valorInicial: pago.cuota ?? undefined,
-                decimales: true,
-                maxDecimales: 2,
-                sufijo: 'S/',
-                onOk: (monto) => confirmar.mutate(monto),
-              })
-            }
-            aria-disabled={confirmar.isPending}
-            className="admin-pago-otro"
+            onClick={() => setPreguntando(true)}
+            aria-label={`Confirmar contra el estado de cuenta el pago del ${pago.dpto}, ${pago.nombre}`}
+            className={`boton-mini ${pago.estado === 'aviso' ? 'boton-mini-noche' : 'boton-mini-claro'}`}
           >
-            {COPYS.pagos.otroMonto}
+            {pago.estado === 'aviso' ? COPYS.pagos.confirmar : COPYS.pagos.registrar}
           </button>
-          )}
-        </>
+        )}
+      </div>
+
+      {/* Confirmar suma al saldo y no se deshace desde aquí: se pregunta una
+          vez, con el monto a la vista. Si entró otra cifra, también desde aquí. */}
+      {!confirmado && preguntando && (
+        <div className="admin-pago-pregunta" role="group" aria-label={`Confirmar el pago del ${pago.dpto}`}>
+          <p className="tipo-cuerpo-menor">{COPYS.pagos.preguntaConfirmar(monto, pago.dpto)}</p>
+          {confirmar.isError && <Fallo>{mensajeDeError(confirmar.error)}</Fallo>}
+          <button
+            type="button"
+            onClick={() => confirmar.mutate(undefined)}
+            aria-disabled={confirmar.isPending}
+            className="boton boton-noche admin-pago-si"
+          >
+            {confirmar.isPending ? 'Confirmando…' : COPYS.pagos.siConfirmar}
+          </button>
+          <div className="admin-pago-otras">
+            <button
+              type="button"
+              onClick={() =>
+                abrir({
+                  etiqueta: COPYS.pagos.otroMontoEtiqueta(pago.dpto),
+                  valorInicial: pago.cuota ?? undefined,
+                  decimales: true,
+                  maxDecimales: 2,
+                  sufijo: 'S/',
+                  onOk: (m) => confirmar.mutate(m),
+                })
+              }
+              aria-disabled={confirmar.isPending}
+              className="boton-mini boton-mini-claro"
+            >
+              {COPYS.pagos.otroMonto}
+            </button>
+            <button type="button" onClick={() => setPreguntando(false)} className="boton-mini admin-pago-no">
+              {COPYS.pagos.todaviaNo}
+            </button>
+          </div>
+        </div>
       )}
-    </div>
+    </li>
   )
 }

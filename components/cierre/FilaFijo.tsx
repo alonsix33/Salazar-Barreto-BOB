@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { COPYS } from '@/lib/copys'
 import { fmt, round2 } from '@/lib/calculo/redondeo'
 import { useNumpad } from '@/components/Numpad'
+import { CifraFila } from '@/components/ui/CifraFila'
 
 /**
  * Una fila de gasto fijo: toca el monto para cambiarlo, y el ⋯ abre «es anual»
@@ -57,13 +58,15 @@ export function FilaFijo({
         }
         className="fijo-fila-monto"
       >
-        <span className="tipo-cuerpo-medio flex min-w-0 flex-1 items-center gap-etiqueta">
+        <span className="tipo-cuerpo-lista flex min-w-0 flex-1 items-center gap-etiqueta">
           <span className="truncate">{concepto}</span>
           {anual && <span className="tipo-etiqueta-anual etiqueta-anual">{COPYS.mes.anual}</span>}
         </span>
-        <span className={porConfirmar ? 'tipo-etiqueta-pequena text-ambar' : 'tipo-monto-lista'}>
-          {porConfirmar ? COPYS.cierre.escribirMonto : fmt(monto)}
-        </span>
+        {porConfirmar || monto === null ? (
+          <span className="tipo-cuerpo-enlace text-terra-texto">{COPYS.cierre.escribirMonto}</span>
+        ) : (
+          <CifraFila valor={monto} tamano="lista" />
+        )}
       </button>
       <button
         type="button"

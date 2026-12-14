@@ -136,7 +136,7 @@ test.describe('axe-core · las hojas', () => {
     { ruta: '/mis-pagos', boton: /Ajustes/, nombre: 'Ajustes', admin: false },
     { ruta: '/admin', boton: /Empezar |Seguir con /, nombre: 'El cierre del mes', admin: true },
     { ruta: '/admin', boton: /Corregir/, nombre: 'Corregir un mes', admin: true },
-    { ruta: '/admin', boton: /lavado de vehículo/, nombre: 'Cargos y créditos', admin: true },
+    { ruta: '/admin', boton: /^Cargos y créditos/, nombre: 'Cargos y créditos', admin: true },
     { ruta: '/admin', boton: /Exportar el año en Excel/, nombre: 'Exportar el año', admin: true },
   ]
 

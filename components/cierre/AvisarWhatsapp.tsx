@@ -28,18 +28,19 @@ export function AvisarWhatsapp({ mensaje }: { mensaje: string }) {
   const enlace = `https://wa.me/?text=${encodeURIComponent(mensaje)}`
 
   return (
-    <div className="avisar">
-      <p className="tipo-etiqueta-seccion text-gris avisar-titulo">{COPYS.avisar.titulo}</p>
-      <p className="tipo-cuerpo-chico avisar-mensaje">{mensaje}</p>
-      <div className="avisar-acciones">
-        <button type="button" onClick={copiar} className="avisar-copiar">
-          {copiado ? COPYS.avisar.copiado : COPYS.avisar.copiar}
-        </button>
-        <a href={enlace} target="_blank" rel="noopener noreferrer" className="avisar-wa">
+    <section className="avisar">
+      <h3 className="tipo-titulo-seccion titulo-seccion">{COPYS.avisar.titulo}</h3>
+      <div className="tarjeta">
+        {/* El mensaje como globo de chat: así se va a ver en el grupo. */}
+        <p className="tipo-cuerpo-medio avisar-mensaje">{mensaje}</p>
+        <a href={enlace} target="_blank" rel="noopener noreferrer" className="boton boton-noche avisar-wa">
           {COPYS.avisar.whatsapp}
         </a>
+        <button type="button" onClick={copiar} className="boton-texto text-gris avisar-copiar" aria-live="polite">
+          {copiado ? COPYS.avisar.copiado : COPYS.avisar.copiar}
+        </button>
       </div>
-    </div>
+    </section>
   )
 }
 

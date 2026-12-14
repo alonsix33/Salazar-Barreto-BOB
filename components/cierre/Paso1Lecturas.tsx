@@ -16,6 +16,7 @@ import { BobDice } from '@/components/BobDice'
 import { MOMENTOS } from '@/lib/bob/momentos'
 import { PropuestaCorreccion } from './PropuestaCorreccion'
 import { Fallo } from '@/components/ui/Fallo'
+import { CifraFila } from '@/components/ui/CifraFila'
 
 /**
  * Paso 1 · Las lecturas. **El paso más delicado.** `04-cierre-del-mes.md`.
@@ -63,6 +64,22 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
       decimales: true,
       maxDecimales: 3,
       sufijo: null,
+      // El consumo en vivo, junto a su promedio: el error de tecleo se ve
+      // antes de guardar, no en la revisión.
+      ayuda:
+        anterior === undefined
+          ? undefined
+          : (v) => {
+              const prom = borrador.promedios[dpto]
+              return COPYS.cierre.ayudaConsumo(fmt(round2(v - anterior)), prom ? fmt(prom) : null)
+            },
+      // Dice qué viene después, pero solo cuando de verdad va a encadenar:
+      // una lectura nueva, que no retrocede, y con otra pendiente.
+      textoGuardar: (v) => {
+        const siguiente = IDS.find((id) => id !== dpto && yaEscritas[id] === undefined)
+        const encadena = eraNueva && siguiente && !(anterior !== undefined && v < anterior)
+        return encadena ? COPYS.cierre.guardarYSeguir(siguiente) : 'Guardar'
+      },
       onOk: (valor) => {
         /**
          * **Primero se guarda lo tecleado, y después se pregunta.**
@@ -132,15 +149,13 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
   const bloqueo =
     hechas === 7 ? null : hechas === 6 ? COPYS.cierre.faltaUna : COPYS.cierre.faltanVarias(7 - hechas)
 
+  /** La que toca ahora: la primera sin escribir. Se resalta en la lista. */
+  const ahora = IDS.find((id) => escritas[id] === undefined) ?? null
+
   return (
     <div className="cierre-cuerpo">
-      <div className="flex items-start justify-between gap-fila-x cierre-titulo-fila">
-        <div className="min-w-0">
-          <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.cierre.lecturasTitulo}</h2>
-          <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.cierre.lecturasIntro}</p>
-        </div>
-        <span className="cierre-contador">{COPYS.cierre.contador(hechas)}</span>
-      </div>
+      <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.cierre.lecturasTitulo}</h2>
+      <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.cierre.lecturasIntro}</p>
 
       {propuesta && (
         <PropuestaCorreccion
@@ -151,38 +166,71 @@ export function Paso1Lecturas({ borrador, guardar, guardando, errorGuardar, avan
         />
       )}
 
-      {DPTOS.map((d) => {
-        const anterior = anteriores[d.id]
-        const escrita = escritas[d.id] ?? null
-        const consumo = escrita !== null && anterior !== undefined ? round2(escrita - anterior) : null
-        const promedio = borrador.promedios[d.id] ?? 0
-        const alto = consumo !== null && promedio > 0 && consumo > promedio * 2
-        const retrocede = consumo !== null && consumo < 0
-        return (
-          <button key={d.id} type="button" onClick={() => escribir(d.id)} className="lectura-fila">
-            <span className="min-w-0 flex-1 text-left">
-              <span className="tipo-cuerpo-lista block">
-                {d.id} <span className="text-gris">{d.nombre}</span>
-              </span>
-              <span className="tipo-contexto-chico block text-gris lectura-anterior">
-                {anterior === undefined ? '—' : COPYS.cierre.anterior(fmt3(anterior))}
-              </span>
-            </span>
-            <span className="text-right">
-              <span className={`tipo-lectura block ${escrita === null ? 'text-apagado' : ''}`}>
-                {escrita === null ? '—' : fmt3(escrita)}
-              </span>
-              <span className={`tipo-mono-etiqueta block lectura-consumo ${alto || retrocede ? 'text-ambar' : 'text-agua'}`}>
-                {consumo === null
-                  ? COPYS.cierre.escribirLectura
-                  : retrocede
-                    ? COPYS.cierre.lecturaRetrocede
-                    : COPYS.cierre.consumo(fmt(consumo))}
-              </span>
-            </span>
-          </button>
-        )
-      })}
+      <section className="tarjeta lecturas-tarjeta">
+        <div className="lecturas-resumen">
+          <span className="tipo-cuerpo-lista">{COPYS.cierre.contador(hechas)}</span>
+          <span className="tipo-contexto text-gris">{COPYS.cierre.faltanLecturas(7 - hechas)}</span>
+        </div>
+        <span className="siete siete-delgada" aria-hidden="true">
+          {IDS.map((id, i) => (
+            <span
+              key={id}
+              className={`siete-barra ${i < hechas ? 'bg-verde' : 'bg-neutro-barra'}`}
+              style={{ ['--i' as string]: i }}
+            />
+          ))}
+        </span>
+        <ul className="lista lecturas-lista">
+          {DPTOS.map((d) => {
+            const anterior = anteriores[d.id]
+            const escrita = escritas[d.id] ?? null
+            const consumo = escrita !== null && anterior !== undefined ? round2(escrita - anterior) : null
+            const promedio = borrador.promedios[d.id] ?? 0
+            const alto = consumo !== null && promedio > 0 && consumo > promedio * 2
+            const retrocede = consumo !== null && consumo < 0
+            const esAhora = d.id === ahora
+            return (
+              <li key={d.id}>
+                <button
+                  type="button"
+                  onClick={() => escribir(d.id)}
+                  className={`fila lectura-fila ${esAhora ? 'lectura-ahora' : ''}`}
+                >
+                  <span
+                    className={`num-dpto ${
+                      retrocede ? 'num-dpto-parte' : escrita !== null ? 'num-dpto-hecho' : esAhora ? 'num-dpto-ahora' : ''
+                    }`}
+                  >
+                    {d.id}
+                  </span>
+                  <span className="fila-texto">
+                    <span className="tipo-cuerpo-lista truncate">{d.nombre}</span>
+                    <span className="tipo-contexto text-gris fila-detalle">
+                      {anterior === undefined ? '—' : COPYS.cierre.mesPasado(fmt3(anterior))}
+                    </span>
+                  </span>
+                  <span className="lectura-valor">
+                    {escrita === null ? (
+                      <span className={`tipo-cuerpo-enlace ${esAhora ? 'text-terra-texto' : 'text-apagado'}`}>
+                        {esAhora ? COPYS.cierre.escribirLectura : '—'}
+                      </span>
+                    ) : (
+                      <>
+                        <CifraFila valor={escrita} decimales={3} />
+                        {consumo !== null && (
+                          <span className={`tipo-mono-etiqueta lectura-consumo ${alto || retrocede ? 'text-ambar' : 'text-agua'}`}>
+                            {retrocede ? COPYS.cierre.lecturaRetrocede : COPYS.cierre.consumo(fmt(consumo))}
+                          </span>
+                        )}
+                      </>
+                    )}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
 
       {/* Una lectura por debajo de la del mes pasado se dice **aquí**, cuando se
           escribe. Antes el paso la dejaba pasar en silencio y el aviso llegaba

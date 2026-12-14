@@ -5,6 +5,8 @@ import { DPTOS } from '@/lib/calculo/constantes'
 import { fmt } from '@/lib/calculo/redondeo'
 import type { PropsPaso } from './Wizard'
 import { BotonAvanzar } from './BotonAvanzar'
+import { CifraGrande } from '@/components/ui/CifraGrande'
+import { CifraFila } from '@/components/ui/CifraFila'
 
 /**
  * Paso 6 · La revisión. **El paso que impide publicar algo mal.**
@@ -49,7 +51,7 @@ function IrAArreglar({ motivo, irA }: { motivo: string | null; irA: (paso: numbe
   const paso = pasoQueArregla(motivo)
   if (paso === null) return null
   return (
-    <button type="button" onClick={() => irA(paso)} className="cierre-boton">
+    <button type="button" onClick={() => irA(paso)} className="boton boton-noche revision-arreglar">
       {paso === 1 ? COPYS.cierre.irALecturas : COPYS.cierre.irAlRecibo}
     </button>
   )
@@ -62,11 +64,11 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
     return (
       <div className="cierre-cuerpo">
         <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.cierre.revisionTitulo(nombreMes)}</h2>
-        <div className="cuadre cuadre-falla">
-          <p className="tipo-cuerpo-destacado-medio cuadre-titulo">Todavía falta un dato</p>
-          <p className="tipo-cuerpo-menor cuadre-texto">{c.motivoInvalido}</p>
-        </div>
-        <IrAArreglar motivo={c.motivoInvalido} irA={irA} />
+        <section className="tarjeta revision-bloqueo" role="status">
+          <p className="tipo-etiqueta-seccion text-terra-texto">{COPYS.cierre.faltaUnDato}</p>
+          <p className="tipo-titulo-seccion revision-bloqueo-titulo">{c.motivoInvalido}</p>
+          <IrAArreglar motivo={c.motivoInvalido} irA={irA} />
+        </section>
         {pasoQueArregla(c.motivoInvalido) === null && (
           <BotonAvanzar onClick={avanzar} bloqueadoPor={botonSegunFalta(c.motivoInvalido)}>
             Continuar
@@ -91,32 +93,47 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
       <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.cierre.revisionTitulo(nombreMes)}</h2>
       <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.cierre.revisionIntro}</p>
 
-      {/* El cuadre. Si falla, el botón de publicar queda bloqueado. */}
-      <div className={c.cuadra ? 'cuadre' : 'cuadre cuadre-falla'}>
-        <p className="tipo-cuerpo-destacado-medio cuadre-titulo">
-          {c.cuadra
-            ? c.ajustado
-              ? COPYS.cierre.cuadraAjustado
-              : COPYS.cierre.cuadraExacto
-            : COPYS.cierre.noCuadra}
-        </p>
-        <p className="tipo-cuerpo-menor cuadre-texto">
-          {c.cuadra
-            ? COPYS.cierre.cuadraTexto
-            : c.motivosSanidad.length > 0
+      {/* El cuadre. Si cuadra, el total en la tarjeta noche, como la cuota del
+          vecino. Si no, una sola tarjeta ámbar con la causa y el camino para
+          arreglarla: el botón de publicar queda bloqueado. */}
+      {c.cuadra ? (
+        <section className="tarjeta tarjeta-noche cuota revision-total">
+          <div className="cuota-cabecera">
+            <span className="tipo-etiqueta-seccion text-sobre-noche-contexto">{COPYS.cierre.totalDe(nombreMes)}</span>
+            <span className="pildora bg-pildora-dia text-verde-claro">{COPYS.cierre.cuadra}</span>
+          </div>
+          <CifraGrande valor={c.totalMes} tamano="secundaria" sobreNoche className="revision-total-cifra" />
+          <p className="tipo-cuerpo-destacado-medio">
+            {c.ajustado ? COPYS.cierre.cuadraAjustado : COPYS.cierre.cuadraExacto}
+          </p>
+          <p className="tipo-cuerpo-medio text-sobre-noche-cuerpo revision-total-nota">
+            {COPYS.cierre.cuadraTexto}
+            {/* El área común **ya está dentro** de lo que pagan los siete: es
+                una aclaración, no un sumando. */}
+            {c.montoComun > 0 && <> {COPYS.cierre.incluyeAreaComun(fmt(c.montoComun), fmt(c.comunReal))}</>}
+          </p>
+        </section>
+      ) : (
+        <section className="tarjeta revision-bloqueo" role="status">
+          <p className="tipo-etiqueta-seccion text-terra-texto">{COPYS.cierre.noCuadra}</p>
+          <p className="tipo-titulo-seccion revision-bloqueo-titulo">
+            {c.motivosSanidad.length > 0
               ? c.motivosSanidad[0]
               : `Las tres líneas no suman el total: faltan S/ ${fmt(Math.abs(c.sumaCuotas + c.montoComun + c.totalCreditos - c.totalMes))}. Revisa antes de publicar.`}
-        </p>
-        {!c.cuadra && c.motivosSanidad.length > 1 && (
-          <ul className="cuadre-motivos">
-            {c.motivosSanidad.slice(1).map((m) => (
-              <li key={m} className="tipo-cuerpo-menor">
-                {m}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
+          </p>
+          {c.motivosSanidad.length > 1 && (
+            <ul className="cuadre-motivos">
+              {c.motivosSanidad.slice(1).map((m) => (
+                <li key={m} className="tipo-cuerpo-medio text-terra-texto">
+                  {m}
+                </li>
+              ))}
+            </ul>
+          )}
+          {/* Con el mes bloqueado, lo primero a la vista es el camino para arreglarlo. */}
+          <IrAArreglar motivo={motivoBloqueo} irA={irA} />
+        </section>
+      )}
 
       {/* Avisos de atención: se muestran, no bloquean. */}
       {c.ajustado && exceso > 0 && (
@@ -144,77 +161,72 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
         </div>
       )}
 
-      {/* Con el mes bloqueado, lo primero a la vista es el camino para arreglarlo. */}
-      {!c.cuadra && <IrAArreglar motivo={motivoBloqueo} irA={irA} />}
-
-      <div className="revision-etiqueta flex items-baseline justify-between gap-fila-x">
-        <p className="tipo-etiqueta-seccion text-gris">Las 7 cuotas</p>
-        {borrador.cuotasAnteriores && (
-          <p className="tipo-contexto-chico text-gris">{COPYS.cierre.frenteAlMesPasado}</p>
+      <div className="titulo-seccion-fila">
+        <h3 className="tipo-titulo-seccion">{c.cuadra ? COPYS.cierre.lasSieteCuotas : COPYS.cierre.asiQuedarian}</h3>
+        {c.cuadra && borrador.cuotasAnteriores && (
+          <span className="tipo-contexto text-gris">{COPYS.cierre.frenteAlMesPasado}</span>
         )}
       </div>
-      {DPTOS.map((d) => {
-        const q = c.cuotas[d.id]
-        const antes = borrador.cuotasAnteriores?.[d.id]
-        const dif = antes != null ? Math.round((q.total - antes) * 100) / 100 : null
-        return (
-          <div key={d.id} className="revision-fila">
-            <span className="tipo-numero-dpto w-columna-dpto">{d.id}</span>
-            <span className="tipo-contexto-chico min-w-0 flex-1 truncate text-gris">
-              {COPYS.mes.desglose(q.mantenimiento, q.agua)}
-            </span>
-            {/* La diferencia con el mes anterior. `04` §Paso 6: ámbar si sube,
-                verde si baja. Es el dato que deja ver que una cuota se movió más
-                de lo esperado antes de publicarla. Solo si hay mes con que
-                comparar; el cambio de un céntimo no se pinta. */}
-            {dif != null && Math.abs(dif) >= 0.01 && (
-              <span className={`tipo-mono-etiqueta revision-dif ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
-                {dif > 0 ? '+' : '−'}
-                {fmt(Math.abs(dif))}
+      {/* Mientras el mes no cuadre, las cuotas se ven apagadas: así nadie toma
+          una cifra mala por buena. */}
+      <ul className={`tarjeta tarjeta-lista lista ${c.cuadra ? '' : 'revision-apagada'}`}>
+        {DPTOS.map((d) => {
+          const q = c.cuotas[d.id]
+          const antes = borrador.cuotasAnteriores?.[d.id]
+          const dif = antes != null ? Math.round((q.total - antes) * 100) / 100 : null
+          return (
+            <li key={d.id} className="fila revision-cuota">
+              <span className="num-dpto">{d.id}</span>
+              <span className="fila-texto">
+                <span className="tipo-cuerpo-lista truncate">{d.nombre}</span>
+                <span className="tipo-contexto text-gris fila-detalle">{COPYS.mes.desglose(q.mantenimiento, q.agua)}</span>
               </span>
-            )}
-            <span className="tipo-monto-lista">{fmt(q.total)}</span>
-          </div>
-        )
-      })}
+              <span className="lectura-valor">
+                <CifraFila valor={q.total} />
+                {/* La diferencia con el mes anterior. `04` §Paso 6: ámbar si
+                    sube, verde si baja. El cambio de un céntimo no se pinta. */}
+                {dif != null && Math.abs(dif) >= 0.01 && (
+                  <span className={`tipo-mono-etiqueta lectura-consumo ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
+                    {dif > 0 ? '+' : '−'}
+                    {fmt(Math.abs(dif))}
+                  </span>
+                )}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {!c.cuadra && <p className="tipo-contexto text-gris revision-apagada-nota">{COPYS.cierre.cuotasApagadas}</p>}
 
-      <div className="revision-cuadre">
-        <div className="revision-cuadre-fila">
-          <span className="tipo-cuerpo-menor">{COPYS.cierre.loQuePagan}</span>
-          <span className="tipo-mono-etiqueta">{fmt(c.sumaCuotas)}</span>
+      {/* Cómo se llega al total, línea por línea. */}
+      <dl className="tarjeta tarjeta-lista revision-cuadre">
+        <div className="fila">
+          <dt className="tipo-cuerpo-medio">{COPYS.cierre.loQuePagan}</dt>
+          <dd><CifraFila valor={c.sumaCuotas} tamano="lista" /></dd>
         </div>
-        {/* El área común **ya está dentro** de lo que pagan los siete. Puesta
-            como una fila más, con su monto a la derecha, se leía como un sumando
-            y la cuenta no daba: 3,374.38 + 6.77 = 3,374.38. Ahora es una
-            aclaración de la línea de arriba. */}
-        {c.montoComun > 0 && (
-          <p className="tipo-contexto text-gris revision-creditos-nota">
-            {COPYS.cierre.incluyeAreaComun(fmt(c.montoComun), fmt(c.comunReal))}
-          </p>
-        )}
         {c.totalCreditos > 0 && (
-          <>
-            <div className="revision-cuadre-fila">
-              <span className="tipo-cuerpo-menor">{COPYS.cierre.creditosAplicados}</span>
-              <span className="tipo-mono-etiqueta">{fmt(c.totalCreditos)}</span>
-            </div>
-            <p className="tipo-contexto text-gris revision-creditos-nota">{COPYS.cierre.creditosNota}</p>
-          </>
+          <div className="fila">
+            <dt className="fila-texto">
+              <span className="tipo-cuerpo-medio">{COPYS.cierre.creditosAplicados}</span>
+              <span className="tipo-contexto text-gris fila-detalle">{COPYS.cierre.creditosNota}</span>
+            </dt>
+            <dd><CifraFila valor={c.totalCreditos} tamano="lista" /></dd>
+          </div>
         )}
         {c.cuadra && Math.abs(redondeo) >= 0.01 && (
-          <>
-            <div className="revision-cuadre-fila">
-              <span className="tipo-cuerpo-menor">{COPYS.cierre.redondeo}</span>
-              <span className="tipo-mono-etiqueta">{fmt(redondeo)}</span>
-            </div>
-            <p className="tipo-contexto text-gris revision-creditos-nota">{COPYS.cierre.redondeoNota}</p>
-          </>
+          <div className="fila">
+            <dt className="fila-texto">
+              <span className="tipo-cuerpo-medio">{COPYS.cierre.redondeo}</span>
+              <span className="tipo-contexto text-gris fila-detalle">{COPYS.cierre.redondeoNota}</span>
+            </dt>
+            <dd><CifraFila valor={redondeo} tamano="lista" /></dd>
+          </div>
         )}
-        <div className="revision-cuadre-total">
-          <span className="tipo-cuerpo-destacado-medio">{COPYS.cierre.totalDe(nombreMes)}</span>
-          <span className="tipo-monto-destacado">{fmt(c.totalMes)}</span>
+        <div className="fila fila-total">
+          <dt className="tipo-cuerpo-destacado-medio">{COPYS.cierre.totalDe(nombreMes)}</dt>
+          <dd><CifraFila valor={c.totalMes} /></dd>
         </div>
-      </div>
+      </dl>
 
       <BotonAvanzar onClick={avanzar} bloqueadoPor={bloqueo} cargando={guardando}>
         {COPYS.cierre.todoCorrecto}

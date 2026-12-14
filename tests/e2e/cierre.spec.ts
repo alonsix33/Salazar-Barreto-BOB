@@ -49,7 +49,7 @@ async function teclear(page: Page, digitos: string) {
     escrito += d
     await expect(visor, `el numpad se quedó atrás al teclear «${escrito}»`).toHaveText(escrito)
   }
-  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await page.getByRole('button', { name: /^Guardar/ }).click()
 }
 
 /**
@@ -143,12 +143,12 @@ test.describe('el cierre del mes, paso a paso', () => {
 
     // Paso 1 · las siete lecturas
     await expect(page.getByRole('heading', { name: 'Las lecturas' })).toBeVisible()
-    await expect(page.getByText('0 / 7')).toBeVisible()
+    await expect(page.getByText('0 de 7', { exact: true })).toBeVisible()
     for (const [dpto, valor] of Object.entries(JULIO)) {
       await abrirLectura(page, dpto)
       await teclear(page, `${valor.slice(0, -3)}.${valor.slice(-3)}`)
     }
-    await expect(page.getByText('7 / 7')).toBeVisible()
+    await expect(page.getByText('7 de 7', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Continuar' }).click()
 
     // Paso 2 · la factura de agua
@@ -177,10 +177,10 @@ test.describe('el cierre del mes, paso a paso', () => {
     await expect(page.getByRole('heading', { name: 'Así queda julio' })).toBeVisible()
     await expect(page.getByText('El agua cuadra exacto')).toBeVisible()
     for (const [dpto, cuota] of Object.entries(ESPERADO_JULIO.cuotas)) {
-      const fila = page.locator('.revision-fila').filter({ hasText: dpto })
+      const fila = page.locator('.revision-cuota').filter({ hasText: dpto })
       await expect(fila, `la cuota del ${dpto}`).toContainText(cuota)
     }
-    await expect(page.locator('.revision-cuadre-total')).toContainText(ESPERADO_JULIO.totalMes)
+    await expect(page.locator('.revision-cuadre .fila-total')).toContainText(ESPERADO_JULIO.totalMes)
     await page.getByRole('button', { name: 'Todo correcto, seguir' }).click()
 
     // Paso 7 · publicar
@@ -225,13 +225,13 @@ test.describe('el cierre del mes, paso a paso', () => {
 
     await page.getByRole('button', { name: /^101\b/ }).first().click()
     await teclear(page, '186.461')
-    await expect(page.getByText('1 / 7')).toBeVisible()
+    await expect(page.getByText('1 de 7', { exact: true })).toBeVisible()
 
     // Recargar la página entera: es salir de verdad, no cerrar la hoja.
     await page.reload()
     await abrirCierre(page)
     await expect(page.getByRole('heading', { name: 'Las lecturas' })).toBeVisible()
-    await expect(page.getByText('1 / 7')).toBeVisible()
+    await expect(page.getByText('1 de 7', { exact: true })).toBeVisible()
     await expect(page.getByText('186.461')).toBeVisible()
   })
 
@@ -256,7 +256,7 @@ test.describe('el cierre del mes, paso a paso', () => {
     }
     // En el paso 1 todavía no hay recibo, así que nadie propone nada.
     await expect(page.locator('[data-propuesta]')).toHaveCount(0)
-    await expect(page.getByText('7 / 7')).toBeVisible()
+    await expect(page.getByText('7 de 7', { exact: true })).toBeVisible()
     await page.getByRole('button', { name: 'Continuar' }).click()
 
     // Paso 2: en cuanto se escriben los m³, la regla se puede evaluar.
@@ -419,7 +419,7 @@ test.describe('el cierre del mes, paso a paso', () => {
     await teclear(page, '185.256')
     await expect(page.getByRole('dialog', { name: /^Lectura del 202/ })).toBeVisible()
     await page.keyboard.press('Escape')
-    await expect(page.getByText('2 / 7')).toBeVisible()
+    await expect(page.getByText('2 de 7', { exact: true })).toBeVisible()
 
     // Reeditar una que ya estaba no arrastra a la siguiente.
     await page.getByRole('button', { name: /^101\b/ }).first().click()
@@ -427,7 +427,38 @@ test.describe('el cierre del mes, paso a paso', () => {
     for (let i = 0; i < 8; i++) await page.getByRole('button', { name: 'Borrar', exact: true }).click()
     await teclear(page, '186.462')
     await expect(page.locator('.numpad-panel')).toHaveCount(0)
-    await expect(page.getByText('2 / 7')).toBeVisible()
+    await expect(page.getByText('2 de 7', { exact: true })).toBeVisible()
+  })
+
+  /**
+   * Dos lecturas seguidas con la señal lenta.
+   *
+   * Al encadenar, la segunda lectura se guardaba antes de que volviera el
+   * borrador de la primera, con la versión de antes: el servidor la tomaba por
+   * otra persona editando, la rechazaba con «Alguien más guardó cambios» y la
+   * lectura se perdía. Aquí el borrador tarda en volver a propósito.
+   */
+  test('dos lecturas guardadas sin esperar al servidor no chocan', async ({ page }) => {
+    await abrirCierre(page)
+    await page.getByRole('button', { name: 'Empezar', exact: true }).click()
+    await page.route('**/api/meses/2026-07/borrador', async (ruta) => {
+      await new Promise((r) => setTimeout(r, 2500))
+      // Si la prueba ya quitó la demora, la petición siguió por su cuenta.
+      await ruta.continue().catch(() => undefined)
+    })
+    await page.getByRole('button', { name: /^101\b/ }).first().click()
+    await teclear(page, '186.461')
+    await expect(page.getByRole('dialog', { name: /^Lectura del 201/ })).toBeVisible()
+    await teclear(page, '185.256')
+    await page.keyboard.press('Escape')
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+
+    await expect(page.getByText(/Alguien más guardó cambios/)).toHaveCount(0)
+    await expect(async () => {
+      const r = await (await page.request.get('/api/meses/2026-07/borrador')).json()
+      expect(r.lecturas['101']).toBe(186.461)
+      expect(r.lecturas['201']).toBe(185.256)
+    }).toPass({ timeout: 10_000 })
   })
 
   test('publicar dos veces falla limpiamente', async ({ page }) => {
@@ -527,7 +558,7 @@ test.describe('paso 4 · gastos anuales, activar y desactivar', () => {
     await page.getByRole('button', { name: '0', exact: true }).click()
     // 120 al año: la ayuda en vivo tiene que decir 10 al mes.
     await expect(page.getByText('Eso son S/ 10.00 al mes')).toBeVisible()
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('button', { name: /^Guardar/ }).click()
 
     const fila = page.locator('.fijo-fila', { hasText: 'Fumigación' })
     await expect(fila).toContainText('10.00')
@@ -546,7 +577,7 @@ test.describe('paso 4 · gastos anuales, activar y desactivar', () => {
     await expect(fila).not.toContainText('anual ÷ 12')
     await fila.getByRole('button', { name: /Editar/ }).click()
     await fila.getByLabel('Es anual (se divide entre 12)').check()
-    await fila.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await fila.getByRole('button', { name: /^Guardar/ }).click()
 
     await expect(fila).toContainText('anual ÷ 12')
     // El monto no se movió: solo cambió la etiqueta.

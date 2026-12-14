@@ -36,7 +36,7 @@ test.describe('el panel de administración', () => {
     for (const d of '35.500') {
       await page.getByRole('button', { name: d === '.' ? 'Punto decimal' : d, exact: true }).click()
     }
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('button', { name: /^Guardar/ }).click()
     await expect(hoja.getByText('35.500')).toBeVisible()
     await hoja.getByRole('button', { name: 'Listo', exact: true }).click()
     await hoja.getByRole('button', { name: /Revisar lo que cambia/ }).click()
@@ -99,7 +99,7 @@ test.describe('el panel de administración', () => {
     for (const d of '27.200') {
       await page.getByRole('button', { name: d === '.' ? 'Punto decimal' : d, exact: true }).click()
     }
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('button', { name: /^Guardar/ }).click()
     await hoja.getByRole('button', { name: 'Listo', exact: true }).click()
     await hoja.getByRole('button', { name: /Revisar lo que cambia/ }).click()
 
@@ -139,7 +139,7 @@ test.describe('el panel de administración', () => {
     for (const d of '450') {
       await page.getByRole('button', { name: d, exact: true }).click()
     }
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('button', { name: /^Guardar/ }).click()
 
     // Recién añadido, pide el nombre: «Gasto extraordinario» no le dice nada a
     // los siete que reciben el aviso.
@@ -180,7 +180,7 @@ test.describe('el panel de administración', () => {
     for (const d of '90') {
       await page.getByRole('button', { name: d, exact: true }).click()
     }
-    await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+    await page.getByRole('button', { name: /^Guardar/ }).click()
 
     await expect(hoja.getByText('Jardinería')).toBeVisible()
     await expect(hoja.getByText('90.00')).toBeVisible()
@@ -298,15 +298,16 @@ test.describe('el panel de administración', () => {
 test.describe('confirmar pagos de un mes anterior', () => {
   test('un pago ya confirmado no ofrece confirmarlo otra vez, ni dice que falta', async ({ page }) => {
     await page.goto('/admin')
-    await page.getByRole('button', { name: /Confirmar pagos de un mes anterior/ }).click()
+    await page.getByRole('button', { name: /^Pagos de un mes anterior/ }).click()
     const hoja = page.getByRole('dialog')
     await expect(hoja).toBeVisible()
 
-    // 401 ya está confirmado en la semilla de 2026-06, el mes que abre por
-    // defecto (el más reciente publicado).
+    // 401 ya está confirmado en la semilla de 2026-06. La hoja abre en el
+    // penúltimo publicado —el último ya está en el panel—, así que se elige.
+    await hoja.getByRole('button', { name: 'Junio 2026' }).click()
     const fila401 = hoja.locator('.admin-pago', { hasText: '401' })
-    await expect(fila401.getByText(/^Confirmado el/)).toBeVisible()
-    await expect(fila401.getByText('toca para registrar el pago')).toHaveCount(0)
+    await expect(fila401.getByText(/confirmado el/)).toBeVisible()
+    await expect(fila401.getByText(/sin aviso todavía/)).toHaveCount(0)
     await expect(
       fila401.getByRole('button', { name: /Confirmar contra el estado de cuenta/ }),
     ).toHaveCount(0)
@@ -316,14 +317,15 @@ test.describe('confirmar pagos de un mes anterior', () => {
     page,
   }) => {
     await page.goto('/admin')
-    await page.getByRole('button', { name: /Confirmar pagos de un mes anterior/ }).click()
+    await page.getByRole('button', { name: /^Pagos de un mes anterior/ }).click()
     const hoja = page.getByRole('dialog')
     await expect(hoja).toBeVisible()
 
     // 501 no tiene pago en junio de 2026 (`null` en la semilla): ni aviso, ni
     // confirmación.
+    await hoja.getByRole('button', { name: 'Junio 2026' }).click()
     const fila501 = hoja.locator('.admin-pago', { hasText: '501' })
-    await expect(fila501.getByText('toca para registrar el pago')).toBeVisible()
+    await expect(fila501.getByText(/sin aviso todavía/)).toBeVisible()
     await fila501.getByRole('button', { name: /Confirmar contra el estado de cuenta/ }).click()
     // Confirmar no tiene vuelta atrás desde el panel: pregunta una vez, con el
     // monto y el departamento a la vista, y recién ahí escribe.
@@ -334,7 +336,7 @@ test.describe('confirmar pagos de un mes anterior', () => {
     // hoja trae sus datos: sin `invalidateQueries(['mes', mes])`, la fila se
     // quedaba con el botón de confirmar hasta un segundo toque, que era
     // cuando el servidor por fin decía "ese pago ya estaba confirmado".
-    await expect(fila501.getByText(/^Confirmado el/)).toBeVisible()
+    await expect(fila501.getByText(/confirmado el/)).toBeVisible()
     await expect(
       fila501.getByRole('button', { name: /Confirmar contra el estado de cuenta/ }),
     ).toHaveCount(0)

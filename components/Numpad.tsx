@@ -43,6 +43,11 @@ export interface PeticionNumpad {
    * mientras hay algo tecleado.
    */
   ayuda?: (valor: number) => string
+  /**
+   * Lo que dice el botón de guardar, según lo tecleado. Las lecturas lo usan
+   * para decir qué viene después: «Guardar y seguir con el 401».
+   */
+  textoGuardar?: (valor: number) => string
   onOk: (valor: number) => void
 }
 
@@ -254,7 +259,7 @@ function Teclado({
             aria-disabled={!valor}
             className={valor ? 'numpad-guardar' : 'numpad-guardar numpad-guardar-inactivo'}
           >
-            Guardar
+            {peticion.textoGuardar && valor ? peticion.textoGuardar(Number(valor)) : 'Guardar'}
           </button>
         </div>
       </div>

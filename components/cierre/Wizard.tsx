@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { COPYS } from '@/lib/copys'
@@ -59,17 +59,41 @@ export function Wizard({ mes }: { mes: MesId }) {
     void cola.invalidateQueries({ queryKey: [...CLAVE, mes] })
   }, [cola, mes])
 
+  /**
+   * La versión del cierre que se manda con cada guardado, y la fila de espera.
+   *
+   * Las lecturas se encadenan: al guardar el 101 se abre solo el 201. Con señal
+   * lenta, el 201 se guardaba antes de que volviera el borrador del 101, con la
+   * versión de antes; el servidor lo tomaba por otra persona editando, lo
+   * rechazaba y la lectura se perdía. Ahora cada guardado espera al anterior y
+   * usa la versión que este devolvió.
+   */
+  const version = useRef<number | undefined>(undefined)
+  const fila = useRef<Promise<unknown>>(Promise.resolve())
+  const versionDelBorrador = data?.version
+  useEffect(() => {
+    if (versionDelBorrador === undefined) return
+    if (version.current === undefined || versionDelBorrador > version.current) version.current = versionDelBorrador
+  }, [versionDelBorrador])
+
   /** Guarda en el servidor y refresca. Cada paso llama a esto al confirmar. */
   const guardar = useMutation({
-    mutationFn: async ({ ruta, cuerpo }: { ruta: string; cuerpo: unknown }) => {
-      const r = await fetch(`/api/meses/${mes}/${ruta}`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ ...(cuerpo as object), version: data?.version }),
-      })
-      const respuesta = await r.json()
-      if (!r.ok) throw new Error(respuesta.error ?? 'No se pudo guardar')
-      return respuesta
+    mutationFn: ({ ruta, cuerpo }: { ruta: string; cuerpo: unknown }) => {
+      const turno = fila.current
+        .catch(() => undefined)
+        .then(async () => {
+          const r = await fetch(`/api/meses/${mes}/${ruta}`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ ...(cuerpo as object), version: version.current }),
+          })
+          const respuesta: { error?: string; version?: number } = await r.json()
+          if (!r.ok) throw new Error(respuesta.error ?? 'No se pudo guardar')
+          if (typeof respuesta.version === 'number') version.current = respuesta.version
+          return respuesta
+        })
+      fila.current = turno
+      return turno
     },
     onSuccess: refrescar,
   })
