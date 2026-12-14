@@ -2,11 +2,12 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { fmt } from '@/lib/calculo/redondeo'
+import { COPYS } from '@/lib/copys'
 import { esMesId, nombreMes } from '@/lib/calculo/mes'
 import { useNumpad } from '@/components/Numpad'
 import { Hoja } from './Hoja'
 import { Fallo } from '@/components/ui/Fallo'
+import { CifraFila } from '@/components/ui/CifraFila'
 import { mensajeDeError } from '@/lib/errores-ui'
 
 /**
@@ -59,35 +60,38 @@ export function HojaCargos({
   })
 
   return (
-    <Hoja titulo="Cargos y créditos activos">
+    <Hoja titulo={COPYS.cargos.titulo}>
       <div className="hoja-cuerpo">
-        <h2 className="tipo-titulo-hoja pagar-titulo">Cargos y créditos activos</h2>
-        <p className="tipo-cuerpo-chico text-gris pagar-intro">
-          Lo que se aplica todos los meses hasta que alguien lo cambie.
-        </p>
+        <h2 className="tipo-titulo-hoja pagar-titulo">{COPYS.cargos.titulo}</h2>
+        <p className="tipo-cuerpo-chico text-gris pagar-intro">{COPYS.cargos.intro}</p>
 
         {lavado ? (
-          <div className="pagar-nota">
-            <div className="midpto-lavado-cabecera flex items-center justify-between">
-              <span className="tipo-etiqueta-pequena text-agua min-w-0 flex-1 truncate">
-                {lavado.dpto} · {lavado.concepto}
+          <section className="tarjeta cargo">
+            <div className="cargo-cabeza">
+              <span className="icono-suave bg-agua-suave text-agua-texto" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3s6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 9.5 12 3 12 3z" />
+                </svg>
               </span>
-              <span className="tipo-monto-lista shrink-0">{fmt(lavado.m3)} m³</span>
+              <span className="fila-texto">
+                <span className="tipo-cuerpo-lista">{COPYS.cargos.nombre(lavado.concepto)}</span>
+                <span className="tipo-contexto text-gris fila-detalle">
+                  {COPYS.cargos.dptoYDesde(lavado.dpto, desde)}
+                </span>
+              </span>
+              <span className="lectura-valor">
+                <CifraFila valor={lavado.m3} />
+                <span className="tipo-mono-etiqueta text-gris lectura-consumo">{COPYS.cargos.m3AlMes}</span>
+              </span>
             </div>
-            <p className="tipo-cuerpo-menor text-gris midpto-lavado-texto">
-              Sale del caño común, así que se resta del área común y se le suma al {lavado.dpto}.{' '}
-              {desde === null ? 'Activo.' : `Activo desde ${desde}.`}
-            </p>
-            <p className="tipo-contexto text-gris midpto-lavado-texto">
-              Un cambio aplica desde el mes que se está cerrando. Los meses ya publicados no se
-              tocan.
-            </p>
+            <p className="tipo-cuerpo-medio text-gris cargo-texto">{COPYS.cargos.lavadoTexto(lavado.dpto)}</p>
+            <p className="tipo-contexto text-gris cargo-texto">{COPYS.cargos.noReescribe}</p>
             {cambiar.isError && <Fallo>{mensajeDeError(cambiar.error)}</Fallo>}
             <button
               type="button"
               onClick={() =>
                 abrir({
-                  etiqueta: `Consumo mensual del ${lavado.concepto} · ${lavado.dpto}`,
+                  etiqueta: COPYS.cargos.etiquetaTeclado(lavado.concepto, lavado.dpto),
                   valorInicial: lavado.m3,
                   decimales: true,
                   maxDecimales: 2,
@@ -95,18 +99,17 @@ export function HojaCargos({
                   onOk: (m3) => cambiar.mutate(m3),
                 })
               }
-              className="admin-pago-boton"
+              className="boton boton-noche cargo-boton"
             >
-              Cambiar el consumo
+              {COPYS.cargos.cambiarConsumo}
             </button>
-          </div>
+          </section>
         ) : (
-          <p className="tipo-cuerpo-menor text-gris">No hay ninguna reasignación configurada.</p>
+          <p className="tipo-cuerpo-menor text-gris">{COPYS.cargos.ninguno}</p>
         )}
 
-        <p className="tipo-cuerpo-menor text-gris cargos-nota">
-          {lavado ? 'No hay otros cargos ni créditos activos.' : 'No hay cargos ni créditos activos.'}{' '}
-          Los gastos puntuales de un solo mes se añaden en el paso 5 al cerrar el mes.
+        <p className="tipo-contexto text-gris cargos-nota">
+          {lavado ? COPYS.cargos.noHayOtros : COPYS.cargos.noHayNinguno} {COPYS.cargos.deUnSoloMes}
         </p>
       </div>
     </Hoja>

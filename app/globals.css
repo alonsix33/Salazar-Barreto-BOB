@@ -156,7 +156,8 @@
   --spacing-burbuja-y: 13px;        /* Interior de una burbuja de la conversación */
   --spacing-burbuja-x: 16px;
   --spacing-burbuja: 12px;          /* Entre dos burbujas */
-  --spacing-burbuja-max: 82%;       /* Lo ancho que llega a ser una burbuja */
+  --spacing-burbuja-max: 82%;
+  --spacing-entre-tarjetas: 12px;   /* Entre dos tarjetas seguidas, en toda la app */       /* Lo ancho que llega a ser una burbuja */
   --spacing-cerrar: 30px;           /* Botón de cerrar de la cabecera de Bob */
   --spacing-grafico-mes: 132px;     /* Alto del gráfico de barras en El mes */
   --spacing-grafico-edificio: 100px;
@@ -1933,14 +1934,19 @@
   border: 1px solid var(--color-neutro-pista);
   overflow: hidden;
 }
+/* Como `.tarjeta-lista`: el aire a los lados lo pone la lista, así las
+   líneas entre filas quedan con margen, igual que en todas las tarjetas. */
+.cierre-lista {
+  padding: 6px 22px;
+}
 .cierre-necesita {
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: var(--spacing-interior-chico) 18px;
+  padding: var(--spacing-interior-chico) 0;
 }
 .cierre-necesita-linea {
-  border-bottom: 1px solid var(--color-neutro-pista);
+  border-bottom: 1px solid var(--color-linea);
 }
 .cierre-marca {
   display: flex;
@@ -2384,7 +2390,6 @@ li:has(> .lectura-ahora) + li > .fila {
 /* El mes no cuadra: una tarjeta ámbar con la causa y el camino de vuelta. */
 .tarjeta.revision-bloqueo {
   margin-top: 18px;
-  margin-bottom: 12px;
   background: var(--color-ambar-suave);
   box-shadow: none;
 }
@@ -2421,12 +2426,15 @@ li:has(> .lectura-ahora) + li > .fila {
   display: block;
   margin-bottom: 9px;
 }
+/* El texto que se escribe va en la misma tarjeta blanca que los campos de
+   cifra (`.campo`): mismo radio y misma sombra que todo lo de su pantalla. */
 .nota-texto {
   width: 100%;
-  border-radius: var(--radius-icono);
-  border: 1px solid var(--color-neutro-pista);
+  border-radius: var(--radius-carta);
+  border: 0;
+  box-shadow: var(--shadow-tarjeta);
   background: var(--color-papel);
-  padding: 13px 14px;
+  padding: 16px 20px;
   resize: vertical;
   font-family: var(--font-cuerpo);
   color: var(--color-tinta);
@@ -2527,8 +2535,21 @@ li:has(> .lectura-ahora) + li > .fila {
 }
 
 .cargos-nota {
-  margin: 22px 0 0;
+  margin: 18px 12px 0;
   text-align: center;
+}
+/* Un cargo que se aplica todos los meses: cabecera como una fila, su
+   explicación, y el botón para cambiarlo. */
+.cargo-cabeza {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-fila-x);
+}
+.cargo-texto {
+  margin: 14px 0 0;
+}
+.cargo-boton {
+  margin-top: 20px;
 }
 
 .correccion-motivo {
@@ -2658,6 +2679,30 @@ li:has(> .lectura-ahora) + li > .fila {
   border-bottom: 1px solid var(--color-linea);
 }
 .corregir-cuota-fila {
+  border-bottom: 0;
+}
+/* «la lectura del 101» viene armada para ir dentro de una frase; como
+   renglón propio empieza con mayúscula. */
+.primera-mayuscula {
+  display: block;
+}
+.primera-mayuscula::first-letter {
+  text-transform: uppercase;
+}
+/* Los títulos de sección dentro de la revisión de una corrección. */
+.corregir-seccion {
+  margin: 24px 4px 10px;
+}
+.corregir-nota {
+  margin: 12px 4px 0;
+}
+/* Un gasto fijo que este mes no se cobra: la fila queda, en gris. */
+.fila.fijo-inactivo {
+  border-bottom: 0;
+  border-top: 1px solid var(--color-linea);
+}
+/* La casilla dentro de una tarjeta: sin línea propia, la tarjeta ya enmarca. */
+.tarjeta .casilla-fila {
   border-bottom: 0;
 }
 .corregir-falta {
@@ -3198,6 +3243,69 @@ a.tarjeta:hover {
 .columna > .entra:nth-child(5) { animation-delay: calc(var(--escalon) * 4); }
 .columna > :nth-child(n + 6) .entra,
 .columna > .entra:nth-child(n + 6) { animation-delay: calc(var(--escalon) * 5); }
+
+/* ── Una sola familia de tarjetas ────────────────────────────────────────
+   Todo bloque que está suelto en la pantalla —una tarjeta blanca, un aviso
+   ámbar, la nota de Bob, el cuadre verde, un campo del recibo, el botón de
+   «añadir»— es una tarjeta: el mismo radio, el mismo aire por dentro y la
+   misma separación con la de al lado. Antes convivían 14, 18, 20, 26 px y
+   píldora, y separaciones de 0 a 16 px, en bloques que hacen lo mismo.
+
+   Lo que va **dentro** de una tarjeta (la pregunta de confirmar, el panel de
+   editar un gasto) usa `--radius-bloque`, un paso menor, para que se lea
+   anidado. Botones y chips siguen en píldora. */
+.atencion,
+.bob-nota,
+.cuadre,
+.campo,
+.cierre-lista,
+.pagar-nota,
+.publicar-que-pasa,
+.calculo-seccion,
+.calculo-cuadre,
+.nota-suave,
+.puntual-elegir,
+.puntual-boton,
+.fijo-nuevo {
+  border-radius: var(--radius-carta);
+  margin-bottom: 0;
+}
+/* Las blancas, como `.tarjeta`: sin borde, con la sombra que apenas se nota. */
+.campo,
+.cierre-lista,
+.pagar-nota,
+.publicar-que-pasa,
+.calculo-seccion,
+.puntual-elegir,
+.puntual-boton {
+  border: 0;
+  box-shadow: var(--shadow-tarjeta);
+}
+/* Las de color: el mismo aire por dentro que una tarjeta blanca. */
+.atencion,
+.bob-nota,
+.cuadre,
+.calculo-cuadre,
+.nota-suave,
+.fijo-nuevo {
+  padding: 18px 20px;
+}
+.puntual-boton {
+  padding: 16px 20px;
+  text-align: left;
+}
+/* Dos tarjetas seguidas, siempre a la misma distancia. */
+:is(.tarjeta, .atencion, .bob-nota, .cuadre, .campo, .cierre-lista, .pagar-nota, .publicar-que-pasa,
+  .calculo-seccion, .calculo-cuadre, .nota-suave, .puntual-elegir, .puntual-boton, .fijo-nuevo)
+  + :is(.tarjeta, .atencion, .bob-nota, .cuadre, .campo, .cierre-lista, .pagar-nota, .publicar-que-pasa,
+  .calculo-seccion, .calculo-cuadre, .nota-suave, .puntual-elegir, .puntual-boton, .fijo-nuevo) {
+  margin-top: var(--spacing-entre-tarjetas);
+}
+/* Lo anidado, un paso menor. */
+.fijo-editar,
+.admin-pago-pregunta {
+  border-radius: var(--radius-bloque);
+}
 
 /* ── Botones ─────────────────────────────────────────────────────────── */
 .boton {

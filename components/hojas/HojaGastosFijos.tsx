@@ -9,6 +9,8 @@ import { FilaFijo } from '@/components/cierre/FilaFijo'
 import { NuevoFijo } from '@/components/cierre/NuevoFijo'
 import { Hoja } from './Hoja'
 import { Fallo } from '@/components/ui/Fallo'
+import { CifraGrande } from '@/components/ui/CifraGrande'
+import { round2 } from '@/lib/calculo/redondeo'
 import { mensajeDeError } from '@/lib/errores-ui'
 
 /**
@@ -60,11 +62,24 @@ export function HojaGastosFijos({
     },
   })
 
+  const activos = gastosFijos.filter((g) => g.activo)
+  const sinCifra = activos.filter((g) => g.monto === null)
+  const suman = round2(activos.reduce((t, g) => t + (g.monto ?? 0), 0))
+
   return (
     <Hoja titulo={COPYS.gastosFijos.titulo} altura="alta">
       <div className="hoja-cuerpo">
         <h2 className="tipo-titulo-hoja pagar-titulo">{COPYS.gastosFijos.titulo}</h2>
         <p className="tipo-cuerpo-chico text-gris pagar-intro">{COPYS.gastosFijos.intro(desde)}</p>
+
+        {/* El mismo resumen que el paso 4 del cierre: cuánto suman los que se cobran. */}
+        <section className="tarjeta tarjeta-noche fijos-total">
+          <p className="tipo-etiqueta-seccion text-sobre-noche-contexto">{COPYS.cierre.sumanAlMes}</p>
+          <CifraGrande valor={suman} tamano="tarjeta" sobreNoche className="fijos-total-cifra" />
+          <p className="tipo-cuerpo-medio text-sobre-noche-cuerpo">
+            {COPYS.cierre.fijosConMonto(activos.length - sinCifra.length, activos.length, sinCifra[0]?.concepto ?? null)}
+          </p>
+        </section>
 
         <div className="tarjeta tarjeta-lista fijo-lista">
         {gastosFijos.map((g) =>
@@ -82,16 +97,16 @@ export function HojaGastosFijos({
               onDesactivar={() => cambiar.mutate({ concepto: g.concepto, monto: g.monto, activo: false })}
             />
           ) : (
-            <div key={g.concepto} className="admin-fila admin-fila-inactiva">
-              <span className="tipo-cuerpo-medio flex min-w-0 flex-1 flex-col">
-                <span className="truncate">{g.concepto}</span>
-                <span className="tipo-contexto-chico text-gris">{COPYS.gastosFijos.apagado}</span>
+            <div key={g.concepto} className="fila fijo-inactivo">
+              <span className="fila-texto">
+                <span className="tipo-cuerpo-lista truncate text-gris">{g.concepto}</span>
+                <span className="tipo-contexto text-apagado fila-detalle">{COPYS.gastosFijos.apagado}</span>
               </span>
               <button
                 type="button"
                 disabled={cambiar.isPending}
                 onClick={() => cambiar.mutate({ concepto: g.concepto, monto: g.monto, activo: true })}
-                className="fijo-nuevo-boton fijo-fila-toggle"
+                className="boton-mini boton-mini-claro"
               >
                 {COPYS.cierre.conceptoActivar}
               </button>

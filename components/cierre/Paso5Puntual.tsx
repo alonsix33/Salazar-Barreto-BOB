@@ -46,6 +46,7 @@ export function Paso5Puntual({ borrador, guardar, guardando, errorGuardar, avanz
       {lavado && (
         <>
           <p className="tipo-etiqueta-seccion text-gris puntual-etiqueta">{COPYS.cierre.reasignaciones}</p>
+          <div className="tarjeta tarjeta-lista">
           <label className="casilla-fila">
             <input
               type="checkbox"
@@ -68,6 +69,7 @@ export function Paso5Puntual({ borrador, guardar, guardando, errorGuardar, avanz
             {/* El valor sigue lo configurado en el panel, no se escribe aquí. */}
             <span className="tipo-monto-lista">{fmt(lavado.m3)} m³</span>
           </label>
+          </div>
         </>
       )}
 

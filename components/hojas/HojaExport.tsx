@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Hoja } from './Hoja'
 import { Fallo } from '@/components/ui/Fallo'
+import { COPYS } from '@/lib/copys'
 
 /**
  * `export` · Exportar el año. **Con la descarga de verdad.**
@@ -24,7 +25,7 @@ export function HojaExport({
     setError(null)
     try {
       const r = await fetch(`/api/export/${anio}`)
-      if (!r.ok) throw new Error('No se pudo generar el archivo')
+      if (!r.ok) throw new Error(COPYS.exportar.noSePudo)
       const blob = await r.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
@@ -35,20 +36,11 @@ export function HojaExport({
       a.remove()
       URL.revokeObjectURL(url)
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'No se pudo generar el archivo')
+      setError(e instanceof Error ? e.message : COPYS.exportar.noSePudo)
     } finally {
       setBajando(null)
     }
   }
-
-  const incluye = [
-    'Las 7 cuotas de cada mes con su desglose',
-    'Las lecturas de medidor y los consumos',
-    'Los recibos de agua y de luz común',
-    'Todos los gastos, mes por mes',
-    'Los pagos con fecha y número de operación',
-    'La cuenta: recibido, gastado y saldo',
-  ]
 
   /**
    * Qué va dentro de verdad, en una línea.
@@ -58,23 +50,16 @@ export function HojaExport({
    * que baja son los meses **publicados**: el que se está cerrando no entra,
    * porque todavía no existe para los vecinos.
    */
-  const alcance = (a: { mesesPublicados: number; anio: number; desde: string; hasta: string }) =>
-    a.mesesPublicados === 1
-      ? `1 mes de ${a.anio}: ${a.desde}.`
-      : `${a.mesesPublicados} meses de ${a.anio}, de ${a.desde} a ${a.hasta}.`
-
   return (
-    <Hoja titulo="Exportar el año">
+    <Hoja titulo={COPYS.exportar.titulo}>
       <div className="hoja-cuerpo">
-        <h2 className="tipo-titulo-hoja pagar-titulo">Exportar el año</h2>
-        <p className="tipo-cuerpo-chico text-gris pagar-intro">
-          Un archivo con todo lo que hay en la app, mes por mes.
-        </p>
+        <h2 className="tipo-titulo-hoja pagar-titulo">{COPYS.exportar.titulo}</h2>
+        <p className="tipo-cuerpo-chico text-gris pagar-intro">{COPYS.exportar.intro}</p>
 
         <div className="pagar-nota">
-          <p className="tipo-etiqueta-pequena text-gris publicar-etiqueta">Va a incluir</p>
+          <p className="tipo-etiqueta-pequena text-gris publicar-etiqueta">{COPYS.exportar.vaAIncluir}</p>
           <ul className="publicar-lista">
-            {incluye.map((x) => (
+            {COPYS.exportar.incluye.map((x) => (
               <li key={x} className="publicar-punto">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="text-verde publicar-check" aria-hidden="true">
                   <path d="M5 13l4 4L19 7" />
@@ -88,9 +73,7 @@ export function HojaExport({
         {error && <Fallo>{error}</Fallo>}
 
         {anios.length === 0 && (
-          <p className="tipo-cuerpo-menor text-gris pagar-error">
-            Todavía no hay ningún mes publicado que exportar.
-          </p>
+          <p className="tipo-cuerpo-menor text-gris pagar-error">{COPYS.exportar.nada}</p>
         )}
         {anios.map((a) => (
           <div key={a.anio}>
@@ -100,9 +83,11 @@ export function HojaExport({
               aria-disabled={bajando === a.anio}
               className="cierre-boton"
             >
-              {bajando === a.anio ? 'Generando…' : `Descargar ${a.anio} en Excel`}
+              {bajando === a.anio ? COPYS.exportar.generando : COPYS.exportar.descargar(a.anio)}
             </button>
-            <p className="tipo-contexto text-gris export-alcance">{alcance(a)}</p>
+            {/* Qué va dentro de verdad: lo que baja son los meses publicados, no
+                el año entero; el que se está cerrando todavía no existe. */}
+            <p className="tipo-contexto text-gris export-alcance">{COPYS.exportar.alcance(a)}</p>
           </div>
         ))}
       </div>

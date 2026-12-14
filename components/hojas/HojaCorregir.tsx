@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { COPYS } from '@/lib/copys'
@@ -20,6 +20,8 @@ import { FilaFijo } from '@/components/cierre/FilaFijo'
 import { Hoja } from './Hoja'
 import { useHoja } from './Hojas'
 import { Fallo } from '@/components/ui/Fallo'
+import { CifraFila } from '@/components/ui/CifraFila'
+import { CifraGrande } from '@/components/ui/CifraGrande'
 import { mensajeDeError } from '@/lib/errores-ui'
 
 /**
@@ -87,12 +89,16 @@ export function HojaCorregir({
         <div className="hoja-cuerpo">
           <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.correccion.eligeMes}</h2>
           <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.intro}</p>
-          {publicados.map((p) => (
-            <button key={p.mes} type="button" onClick={() => elegirMes(p.mes)} className="admin-accion">
-              <span className="tipo-cuerpo-destacado">{p.etiqueta}</span>
-              <Flecha />
-            </button>
-          ))}
+          <ul className="tarjeta tarjeta-lista lista corregir-lista">
+            {publicados.map((p) => (
+              <li key={p.mes}>
+                <button type="button" onClick={() => elegirMes(p.mes)} className="fila fila-toque">
+                  <span className="tipo-cuerpo-lista">{p.etiqueta}</span>
+                  <Flecha />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       </Hoja>
     )
@@ -112,6 +118,24 @@ export function HojaCorregir({
       onHecho={setHecho}
     />
   )
+}
+
+/** El ícono de cada parte que se puede corregir, con el mismo tono que en el panel. */
+const ICONO_PARTE: Record<Parte, { tono: string; trazo: ReactNode }> = {
+  lecturas: {
+    tono: 'bg-agua-suave text-agua-texto',
+    trazo: <path d="M12 3s6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 9.5 12 3 12 3z" />,
+  },
+  recibo: {
+    tono: 'bg-neutro-suave text-tinta',
+    trazo: <path d="M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4M10 12h4" />,
+  },
+  fijos: { tono: 'bg-neutro-suave text-tinta', trazo: <path d="M5 7h14M5 12h14M5 17h9" /> },
+  puntuales: { tono: 'bg-terra-suave text-terra-oscuro', trazo: <path d="M7 4v6M4 7h6M14 17h6M5 19L19 5" /> },
+  lavado: {
+    tono: 'bg-agua-suave text-agua-texto',
+    trazo: <path d="M12 3s6 6.5 6 10.5A6 6 0 0 1 6 13.5C6 9.5 12 3 12 3z" />,
+  },
 }
 
 function Corrector({
@@ -369,16 +393,27 @@ function Pantallas({
           {cuantosMeses > 1 && atras(() => setVista('mes'), COPYS.correccion.otroMes)}
           <h2 className="tipo-titulo-hoja cierre-titulo">{titulo}</h2>
           <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.queCorregir}</p>
-          {tarjetas.map((t) => (
-            <button key={t.parte} type="button" onClick={() => setVista(t.parte)} className="admin-accion">
-              <span className="min-w-0 flex-1 text-left">
-                <span className="tipo-cuerpo-destacado block">{t.titulo}</span>
-                <span className="tipo-contexto-chico block text-gris corregir-resumen">{t.resumen}</span>
-              </span>
-              {marcado(t.parte) && <span className="tipo-etiqueta-pequena corregir-marca">{COPYS.correccion.cambiado}</span>}
-              <Flecha />
-            </button>
-          ))}
+          <ul className="tarjeta tarjeta-lista lista corregir-lista">
+            {tarjetas.map((t) => (
+              <li key={t.parte}>
+                <button type="button" onClick={() => setVista(t.parte)} className="fila fila-toque">
+                  <span className={`icono-suave ${ICONO_PARTE[t.parte].tono}`} aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      {ICONO_PARTE[t.parte].trazo}
+                    </svg>
+                  </span>
+                  <span className="fila-texto">
+                    <span className="tipo-cuerpo-lista">{t.titulo}</span>
+                    <span className="tipo-contexto text-gris fila-detalle">{t.resumen}</span>
+                  </span>
+                  {marcado(t.parte) && (
+                    <span className="pildora bg-ambar-suave text-terra-texto">{COPYS.correccion.cambiado}</span>
+                  )}
+                  <Flecha />
+                </button>
+              </li>
+            ))}
+          </ul>
           <button
             type="button"
             onClick={hayCambios ? () => setVista('revision') : undefined}
@@ -399,18 +434,19 @@ function Pantallas({
         <div className="hoja-cuerpo">
           {atras()}
           <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.correccion.parteLecturas}</h2>
-          <p className="tipo-etiqueta-seccion text-gris revision-etiqueta">{COPYS.correccion.lecturas}</p>
+          <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.lecturasIntro}</p>
+          <ul className="tarjeta tarjeta-lista lista corregir-lista">
           {DPTOS.map((d) => {
             const original = datos.lecturas[d.id]
             const actual = cambios.lecturas[d.id] ?? original
             const cambiada = cambios.lecturas[d.id] !== undefined && cambios.lecturas[d.id] !== original
             return (
+              <li key={d.id}>
               <button
-                key={d.id}
                 type="button"
                 onClick={() =>
                   abrir({
-                    etiqueta: `Lectura del ${d.id} · anterior ${fmt3(r.cuotas[d.id].lecturaAnterior)}`,
+                    etiqueta: `Lectura del ${d.id} · el mes pasado ${fmt3(r.cuotas[d.id].lecturaAnterior)}`,
                     valorInicial: actual ?? null,
                     decimales: true,
                     maxDecimales: 3,
@@ -428,20 +464,30 @@ function Pantallas({
                       }),
                   })
                 }
-                className="lectura-fila"
+                className="fila fila-toque lectura-fila"
               >
-                <span className="min-w-0 flex-1 text-left">
-                  <span className="tipo-cuerpo-lista block">
-                    {d.id} <span className="text-gris">{d.nombre}</span>
-                  </span>
-                  <span className="tipo-contexto-chico block text-gris lectura-anterior">
-                    cuota actual S/ {fmt(r.cuotas[d.id].total)}
+                <span className={`num-dpto ${cambiada ? 'num-dpto-ahora' : ''}`}>{d.id}</span>
+                <span className="fila-texto">
+                  <span className="tipo-cuerpo-lista truncate">{d.nombre}</span>
+                  <span className="tipo-contexto text-gris fila-detalle">
+                    {COPYS.correccion.cuotaActual(fmt(r.cuotas[d.id].total))}
                   </span>
                 </span>
-                <span className={`tipo-lectura ${cambiada ? 'text-terra' : ''}`}>{actual === undefined ? '—' : fmt3(actual)}</span>
+                <span className="lectura-valor">
+                  {actual === undefined ? (
+                    <span className="text-apagado">—</span>
+                  ) : (
+                    <CifraFila valor={actual} decimales={3} className={cambiada ? 'text-terra-texto' : ''} />
+                  )}
+                  {cambiada && original !== undefined && (
+                    <span className="tipo-mono-etiqueta text-gris lectura-consumo">{COPYS.correccion.antes(fmt3(original))}</span>
+                  )}
+                </span>
               </button>
+              </li>
             )
           })}
+          </ul>
           <button type="button" onClick={volver} className="cierre-boton">
             {COPYS.correccion.listo}
           </button>
@@ -464,6 +510,7 @@ function Pantallas({
         <div className="hoja-cuerpo">
           {atras()}
           <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.correccion.parteRecibo}</h2>
+          <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.reciboIntro}</p>
           <CampoNumerico
             etiqueta={COPYS.cierre.campoM3}
             tono="agua"
@@ -550,7 +597,7 @@ function Pantallas({
           {atras()}
           <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.correccion.parteFijos}</h2>
           <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.fijosAviso(nombreMes(mes))}</p>
-        <div className="tarjeta tarjeta-lista fijo-lista">
+          <div className="tarjeta tarjeta-lista fijo-lista">
           {datos.fijos.map((f) => {
             const n = cambios.fijos[f.concepto] ?? { monto: f.monto, anual: f.anual, activo: f.activo }
             return n.activo ? (
@@ -565,20 +612,23 @@ function Pantallas({
                 onDesactivar={() => poner(f.concepto, { activo: false })}
               />
             ) : (
-              <div key={f.concepto} className="admin-fila admin-fila-inactiva">
-                <span className="tipo-cuerpo-medio min-w-0 flex-1 truncate">{f.concepto}</span>
+              <div key={f.concepto} className="fila fijo-inactivo">
+                <span className="fila-texto">
+                  <span className="tipo-cuerpo-lista truncate text-gris">{f.concepto}</span>
+                  <span className="tipo-contexto text-apagado fila-detalle">{COPYS.correccion.noSeCobra}</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => poner(f.concepto, { activo: true })}
-                  className="fijo-nuevo-boton fijo-fila-toggle"
+                  className="boton-mini boton-mini-claro"
                 >
                   {COPYS.correccion.cobrarEsteMes}
                 </button>
               </div>
             )
           })}
-        </div>
-          <p className="tipo-contexto text-gris admin-nota">{COPYS.correccion.fijosNuevo}</p>
+          </div>
+          <p className="tipo-contexto text-gris corregir-nota">{COPYS.correccion.fijosNuevo}</p>
           <button type="button" onClick={volver} className="cierre-boton">
             {COPYS.correccion.listo}
           </button>
@@ -615,6 +665,8 @@ function Pantallas({
         <div className="hoja-cuerpo">
           {atras()}
           <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.correccion.parteLavado}</h2>
+          <p className="tipo-cuerpo-chico text-gris cierre-intro">{COPYS.correccion.lavadoIntro}</p>
+          <div className="tarjeta tarjeta-lista">
           <label className="casilla-fila">
             <input
               type="checkbox"
@@ -632,6 +684,7 @@ function Pantallas({
             </span>
             <span className="tipo-monto-lista">{fmt(datos.lavado.m3)} m³</span>
           </label>
+          </div>
           <button type="button" onClick={volver} className="cierre-boton">
             {COPYS.correccion.listo}
           </button>
@@ -663,42 +716,55 @@ function Pantallas({
 
         {p && (
           <>
-            <p className="tipo-etiqueta-seccion text-gris revision-etiqueta">{COPYS.correccion.loQueCambia}</p>
-            {p.cambios.map((c, i) => (
-              <div key={i} className="revision-fila">
-                <span className="tipo-cuerpo-chico min-w-0 flex-1">{c.que}</span>
-                <span className="tipo-contexto-chico text-gris corregir-de-a">
-                  {c.de} → {c.a}
-                </span>
-              </div>
-            ))}
+            <h3 className="tipo-titulo-seccion corregir-seccion">{COPYS.correccion.loQueCambia}</h3>
+            <ul className="tarjeta tarjeta-lista lista">
+              {p.cambios.map((c, i) => (
+                <li key={i} className="fila">
+                  <span className="fila-texto">
+                    <span className="tipo-cuerpo-medio primera-mayuscula">{c.que}</span>
+                    <span className="tipo-contexto text-gris fila-detalle">
+                      {c.de} → <span className="text-tinta">{c.a}</span>
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
 
-            <p className="tipo-etiqueta-seccion text-gris revision-etiqueta">{COPYS.correccion.cuotas}</p>
-            {p.cuotas.map((c) => {
-              const dif = round2(c.despues - c.antes)
-              return (
-                <div key={c.dpto} className="corregir-cuota">
-                  <div className="revision-fila corregir-cuota-fila">
-                    <span className="tipo-numero-dpto w-columna-dpto">{c.dpto}</span>
-                    <span className="tipo-cuerpo-chico min-w-0 flex-1 text-gris">
-                      {fmt(c.antes)} → <span className="text-tinta">{fmt(c.despues)}</span>
+            <h3 className="tipo-titulo-seccion corregir-seccion">{COPYS.correccion.cuotas}</h3>
+            <ul className="tarjeta tarjeta-lista lista">
+              {p.cuotas.map((c) => {
+                const dif = round2(c.despues - c.antes)
+                const nombre = DPTOS.find((d) => d.id === c.dpto)?.nombre ?? ''
+                const debe = c.pagado !== null && c.falta > 0
+                return (
+                  <li key={c.dpto} className="fila revision-cuota">
+                    <span className="num-dpto">{c.dpto}</span>
+                    <span className="fila-texto">
+                      <span className="tipo-cuerpo-lista truncate">{nombre}</span>
+                      <span className={`tipo-contexto fila-detalle ${debe ? 'text-terra-texto' : 'text-gris'}`}>
+                        {debe ? COPYS.correccion.yaPagoYFalta(c.pagado ?? 0, c.falta) : COPYS.correccion.antes(`S/ ${fmt(c.antes)}`)}
+                      </span>
                     </span>
-                    <span className={`tipo-monto-lista-chico revision-dif ${dif > 0 ? 'text-ambar' : dif < 0 ? 'text-verde-oscuro' : 'text-gris'}`}>
-                      {dif === 0 ? '—' : `${dif > 0 ? '+' : '−'}${fmt(Math.abs(dif))}`}
+                    <span className="lectura-valor">
+                      <CifraFila valor={c.despues} />
+                      {dif !== 0 && (
+                        <span className={`tipo-mono-etiqueta lectura-consumo ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
+                          {dif > 0 ? '+' : '−'}
+                          {fmt(Math.abs(dif))}
+                        </span>
+                      )}
                     </span>
-                  </div>
-                  {c.pagado !== null && c.falta > 0 && (
-                    <p className="tipo-contexto-chico text-ambar corregir-falta">
-                      {COPYS.correccion.yaPagoYFalta(c.pagado, c.falta)}
-                    </p>
-                  )}
-                </div>
-              )
-            })}
-            <p className="tipo-contexto text-gris admin-nota">
-              {COPYS.correccion.totalMes(fmt(p.totalMes))}
-              {aQuienPago ? ` ${COPYS.correccion.quienPagoDebeDiferencia}` : ''}
-            </p>
+                  </li>
+                )
+              })}
+              <li className="fila fila-total">
+                <span className="tipo-cuerpo-medio flex-1">{COPYS.correccion.totalDelMes}</span>
+                <CifraFila valor={p.totalMes} tamano="lista" />
+              </li>
+            </ul>
+            {aQuienPago && (
+              <p className="tipo-contexto text-gris corregir-nota">{COPYS.correccion.quienPagoDebeDiferencia}</p>
+            )}
           </>
         )}
 
@@ -770,15 +836,24 @@ function Hecha({ mes, hecha }: { mes: MesId; hecha: CorreccionHecha }) {
   return (
     <Hoja titulo={COPYS.correccion.hecho} altura="alta">
       <div className="cierre-cuerpo publicado">
-        <h2 className="tipo-titulo-hoja publicado-titulo">{COPYS.correccion.hecho}</h2>
-        <p className="tipo-cuerpo-chico text-gris publicado-texto">
-          {hecha.cuotasQueCambiaron === 0
-            ? 'Ninguna cuota cambió de monto, pero el cambio queda registrado y avisado.'
-            : `Cambiaron ${hecha.cuotasQueCambiaron} ${hecha.cuotasQueCambiaron === 1 ? 'cuota' : 'cuotas'}. Los siete ya tienen el aviso.`}
-          {debenDiferencia ? ` ${COPYS.correccion.quienPagoDebeDiferencia}` : ''}
-        </p>
+        <div className="publicado-cabeza">
+          <span className="publicado-icono" aria-hidden="true">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 13l4 4L19 7" />
+            </svg>
+          </span>
+          <h2 className="tipo-titulo-hoja publicado-titulo">{COPYS.correccion.hecho}</h2>
+          <p className="tipo-cuerpo text-gris publicado-nota">
+            {COPYS.correccion.hechoTexto(hecha.cuotasQueCambiaron)}
+            {debenDiferencia ? ` ${COPYS.correccion.quienPagoDebeDiferencia}` : ''}
+          </p>
+        </div>
+        <section className="tarjeta tarjeta-noche">
+          <p className="tipo-etiqueta-seccion text-sobre-noche-contexto">{COPYS.cierre.totalDe(etiquetaMes(mes).toLowerCase())}</p>
+          <CifraGrande valor={hecha.totalMes} tamano="secundaria" sobreNoche className="publicado-total" />
+        </section>
         <AvisarWhatsapp mensaje={COPYS.avisar.mensajeCorreccion(etiquetaMes(mes), urlApp())} />
-        <button type="button" onClick={cerrar} className="cierre-boton">
+        <button type="button" onClick={cerrar} className="boton-texto publicado-volver">
           {COPYS.cierre.volverAlPanel}
         </button>
       </div>

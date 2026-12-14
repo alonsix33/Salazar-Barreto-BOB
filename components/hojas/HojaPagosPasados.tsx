@@ -67,7 +67,7 @@ export function HojaPagosPasados({
       <div className="hoja-cuerpo">
         <h2 className="tipo-titulo-hoja cierre-titulo">{COPYS.pagos.confirmarPasados}</h2>
         <p className="tipo-cuerpo-chico text-gris cierre-intro">
-          {COPYS.pagos.confirmarPasadosIntro(etiquetaMes(mes))}
+          {COPYS.pagos.confirmarPasadosIntro(etiquetaMes(mes).toLowerCase())}
         </p>
 
         {publicados.length > 1 && (

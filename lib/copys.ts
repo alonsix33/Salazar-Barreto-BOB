@@ -937,7 +937,52 @@ export const COPYS = {
     apagado: 'No se cobra',
   },
 
+  exportar: {
+    titulo: 'Exportar el año',
+    intro: 'Un archivo con todo lo que hay en la app, mes por mes.',
+    vaAIncluir: 'Va a incluir',
+    incluye: [
+      'Las 7 cuotas de cada mes con su desglose',
+      'Las lecturas de medidor y los consumos',
+      'Los recibos de agua y de luz común',
+      'Todos los gastos, mes por mes',
+      'Los pagos con fecha y número de operación',
+      'La cuenta: recibido, gastado y saldo',
+    ],
+    nada: 'Todavía no hay ningún mes publicado que exportar.',
+    generando: 'Generando…',
+    descargar: (anio: number) => `Descargar ${anio} en Excel`,
+    noSePudo: 'No se pudo generar el archivo',
+    alcance: (a: { mesesPublicados: number; anio: number; desde: string; hasta: string }) =>
+      a.mesesPublicados === 1
+        ? `1 mes de ${a.anio}: ${a.desde}.`
+        : `${a.mesesPublicados} meses de ${a.anio}, de ${a.desde} a ${a.hasta}.`,
+  },
+
+  cargos: {
+    titulo: 'Cargos y créditos activos',
+    intro: 'Lo que se aplica todos los meses hasta que alguien lo cambie.',
+    dptoYDesde: (dpto: string, desde: string | null) =>
+      desde === null ? `Al ${dpto} · activo` : `Al ${dpto} · activo desde ${desde}`,
+    m3AlMes: 'm³ al mes',
+    /** El concepto viene de la base en minúscula («lavado de vehículo»); como título va con mayúscula. */
+    nombre: (concepto: string) => concepto.charAt(0).toUpperCase() + concepto.slice(1),
+    lavadoTexto: (dpto: string) =>
+      `Sale del caño común, así que se resta del área común y se le suma al ${dpto}.`,
+    noReescribe: 'Un cambio aplica desde el mes que se está cerrando. Los meses ya publicados no se tocan.',
+    etiquetaTeclado: (concepto: string, dpto: string) => `Consumo mensual del ${concepto} · ${dpto}`,
+    cambiarConsumo: 'Cambiar el consumo',
+    ninguno: 'No hay ninguna reasignación configurada.',
+    noHayOtros: 'No hay otros cargos ni créditos activos.',
+    noHayNinguno: 'No hay cargos ni créditos activos.',
+    deUnSoloMes:
+      'Los de un solo mes se añaden en el paso 5 al cerrar el mes, o en «Corregir un mes publicado» si ese mes ya cerró.',
+  },
+
   correccion: {
+    lecturasIntro: 'Toca la que haya que cambiar. La cuota de cada uno se recalcula antes de guardar.',
+    cuotaActual: (monto: string) => `Cuota actual S/ ${monto}`,
+    antes: (valor: string) => `antes ${valor}`,
     titulo: (mes: string) => `Corregir ${mes}`,
     intro:
       'Está permitido, y deja rastro. Al guardar se recalculan las cuotas y les llega un aviso a los siete con qué cambió.',
@@ -958,6 +1003,14 @@ export const COPYS = {
     fijosAviso: (mes: string) =>
       `Lo que cambies aquí vale solo para ${mes}. Los meses siguientes se quedan como están.`,
     cobrarEsteMes: 'Cobrar este mes',
+    noSeCobra: 'No se cobra este mes',
+    reciboIntro: 'Toca la cifra que haya que cambiar, tal como viene en el papel.',
+    lavadoIntro: 'Si este mes no hubo lavado, quita la marca y ese consumo vuelve al área común.',
+    totalDelMes: 'Total del mes',
+    hechoTexto: (n: number) =>
+      n === 0
+        ? 'Ninguna cuota cambió de monto, pero el cambio queda registrado y avisado.'
+        : `Cambiaron ${n} ${n === 1 ? 'cuota' : 'cuotas'}. Los siete ya tienen el aviso.`,
     fijosNuevo:
       'Para cobrar un gasto que no es de este mes, añádelo como gasto puntual. Para cambiar lo que se cobra de aquí en adelante, usa «Gastos fijos del edificio».',
     puntualesIntro:
