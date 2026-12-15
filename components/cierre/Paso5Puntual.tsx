@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { fmt } from '@/lib/calculo/redondeo'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { COPYS } from '@/lib/copys'
@@ -9,7 +10,6 @@ import type { PropsPaso } from './Wizard'
 import { BotonAvanzar } from './BotonAvanzar'
 import { EditorExtras } from './EditorExtras'
 import { Fallo } from '@/components/ui/Fallo'
-import { CifraFila } from '@/components/ui/CifraFila'
 import { useNumpad } from '@/components/Numpad'
 import { mensajeDeError } from '@/lib/errores-ui'
 
@@ -99,11 +99,7 @@ export function Paso5Puntual({ borrador, guardar, guardando, errorGuardar, avanz
           <div className="fila lavado-consumo">
             <span className="fila-texto">
               <span className="tipo-cuerpo-medio">{COPYS.cierre.lavadoConsumo}</span>
-              <span className="tipo-contexto text-gris fila-detalle">{COPYS.cierre.lavadoConsumoNota}</span>
-            </span>
-            <span className="lectura-valor">
-              <CifraFila valor={lavado.m3} tamano="lista" />
-              <span className="tipo-mono-etiqueta text-gris lectura-consumo">m³</span>
+              <span className="tipo-contexto text-gris fila-detalle">{COPYS.cierre.lavadoM3AlMes(fmt(lavado.m3))}</span>
             </span>
             <button
               type="button"
@@ -125,6 +121,7 @@ export function Paso5Puntual({ borrador, guardar, guardando, errorGuardar, avanz
             </button>
           </div>
           </div>
+          <p className="tipo-contexto text-gris lavado-nota">{COPYS.cierre.lavadoConsumoNota}</p>
           {consumo.isError && <Fallo>{mensajeDeError(consumo.error)}</Fallo>}
         </>
       )}

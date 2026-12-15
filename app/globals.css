@@ -1497,29 +1497,6 @@
 .historial-hoja-titulo {
   margin: 0 0 22px;
 }
-.historial-hoja-fila {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: var(--spacing-fila-alta) 0;
-  border-bottom: 1px solid var(--color-linea);
-}
-.historial-hoja-m3 {
-  width: 72px;
-  text-align: right;
-  flex: 0 0 auto;
-}
-.historial-hoja-monto {
-  width: 64px;
-  text-align: right;
-  flex: 0 0 auto;
-}
-.historial-hoja-detalle {
-  margin-top: 6px;
-}
-.historial-hoja-cuota {
-  flex: 0 0 auto;
-}
 
 /* ══════════════════════════════════════════════════════════════════════════
    La puerta de administración
@@ -2688,6 +2665,9 @@ li:has(> .lectura-ahora) + li > .fila {
 .fila.lavado-consumo {
   border-top: 1px solid var(--color-linea);
 }
+.lavado-nota {
+  margin: 10px 4px 0;
+}
 /* La casilla dentro de una tarjeta: sin línea propia, la tarjeta ya enmarca. */
 .tarjeta .casilla-fila {
   border-bottom: 0;
@@ -3282,7 +3262,11 @@ a.tarjeta:hover {
   text-align: left;
 }
 /* Dos tarjetas seguidas, siempre a la misma distancia. */
-:is(.tarjeta, .atencion, .bob-nota, .cuadre, .campo, .cierre-lista, .pagar-nota, .publicar-que-pasa,
+/* Salvo donde el contenedor ya las separa con `gap` (las columnas de las
+   pantallas, la constancia, las dos tarjetas lado a lado): ahí el margen se
+   sumaba al hueco y duplicaba la separación que ya estaba aprobada. */
+:where(:not(.columna, .recibo, .dos-tarjetas))
+  > :is(.tarjeta, .atencion, .bob-nota, .cuadre, .campo, .cierre-lista, .pagar-nota, .publicar-que-pasa,
   .calculo-seccion, .calculo-cuadre, .nota-suave, .puntual-elegir, .puntual-boton, .fijo-nuevo)
   + :is(.tarjeta, .atencion, .bob-nota, .cuadre, .campo, .cierre-lista, .pagar-nota, .publicar-que-pasa,
   .calculo-seccion, .calculo-cuadre, .nota-suave, .puntual-elegir, .puntual-boton, .fijo-nuevo) {
@@ -3947,46 +3931,43 @@ a.fila:hover {
   border: 0;
   margin: 26px 0 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   min-width: 0;
+}
+.onboarding-tarjeta {
+  margin-bottom: 18px;
 }
 .onboarding-pregunta {
   padding: 0;
   margin-bottom: 14px;
 }
+/* Una fila de la tarjeta: al elegirla, su número pasa a noche y aparece el
+   check, el mismo lenguaje que el panel usa para «este es el que toca». */
 .onboarding-opcion {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  min-height: 58px;
-  padding: 0 20px;
-  border-radius: var(--radius-bloque);
-  background: var(--color-papel);
-  box-shadow: inset 0 0 0 1px transparent;
   cursor: pointer;
   animation-delay: calc(var(--i, 0) * 40ms);
+}
+.onboarding-opcion .num-dpto {
   transition:
-    box-shadow var(--duracion-mes) var(--ease-entrada),
-    transform var(--duracion-toque) var(--ease-entrada);
+    background-color var(--duracion-toque) var(--ease-entrada),
+    color var(--duracion-toque) var(--ease-entrada);
 }
-.onboarding-opcion:active {
-  transform: scale(0.985);
+.onboarding-opcion:has(input:checked) .num-dpto {
+  background: var(--color-noche);
+  color: var(--color-sobre-noche);
 }
-.onboarding-opcion:has(input:checked) {
-  box-shadow: inset 0 0 0 2px var(--color-noche);
+.onboarding-check {
+  flex: 0 0 auto;
+  color: var(--color-noche);
+  opacity: 0;
+  transition: opacity var(--duracion-toque) var(--ease-entrada);
 }
-.onboarding-opcion:has(input:checked) span {
-  color: var(--color-tinta);
+.onboarding-opcion:has(input:checked) .onboarding-check {
+  opacity: 1;
 }
 .onboarding-opcion:has(input:focus-visible) {
   outline: 2px solid var(--color-terra);
   outline-offset: 2px;
-}
-.onboarding-numero {
-  width: 40px;
-  flex: 0 0 auto;
+  border-radius: var(--radius-icono);
 }
 .onboarding-entrar {
   margin-top: auto;

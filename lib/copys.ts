@@ -251,6 +251,21 @@ export const COPYS = {
     } satisfies Record<EstadoCuota, (fecha: string) => string>,
   },
 
+  historial: {
+    tituloAgua: (dpto: string) => `Tu consumo de agua · ${dpto}`,
+    tituloPagos: (dpto: string) => `Historial de pagos · ${dpto}`,
+    mesesDeLecturas: (n: number) => `${n} ${n === 1 ? 'mes de lecturas' : 'meses de lecturas'}`,
+    mesesRegistrados: (n: number) => `${n} ${n === 1 ? 'mes registrado' : 'meses registrados'}`,
+    cargando: 'Cargando…',
+    noSePudo: 'No se pudo cargar. Revisa la conexión y vuelve a intentarlo.',
+    vacio: 'Todavía no hay meses publicados. Aquí van a aparecer en cuanto se cierre el primero.',
+    m3: (m3: string) => `${m3} m³`,
+    avisoEl: (fecha: string) => `Avisaste el ${fecha}`,
+    pagasteYFalta: (pagado: string, falta: string) => `Pagaste S/ ${pagado} · te faltan S/ ${falta}`,
+    confirmado: (fecha: string, op: string) => `Pagado · ${fecha} · op. ${op}`,
+    pendiente: 'Pendiente',
+  },
+
   recibo: {
     cabecera: (mes: string, dpto: string) => `${mes} · Depa ${dpto}`,
     tuParte: (porcentaje: string) => `Tu parte es el ${porcentaje} % del edificio.`,
@@ -874,8 +889,9 @@ export const COPYS = {
     aFavorDe: (dpto: string) => `a favor del ${dpto}`,
     reasignaciones: 'Agua que se cobra aparte',
     lavadoConsumo: 'Consumo de cada mes',
-    lavadoConsumoNota: 'Si lo cambias, vale desde este mes y les llega el aviso. Los meses publicados no se tocan.',
+    lavadoConsumoNota: 'Si cambias el consumo, vale desde este mes y a los siete les llega el aviso. Los meses publicados no se tocan.',
     lavadoCambiar: 'Cambiar',
+    lavadoM3AlMes: (m3: string) => `${m3} m³ al mes`,
     lavadoCambiarAria: (concepto: string, dpto: string) => `Cambiar el consumo del ${concepto} del ${dpto}`,
     lavadoTeclado: (concepto: string, dpto: string) => `Consumo mensual del ${concepto} · ${dpto}`,
     lavadoActivo: 'activo · se descuenta del área común',

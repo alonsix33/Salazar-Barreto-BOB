@@ -7,6 +7,7 @@ import { fechaCorta } from '@/lib/formato'
 import type { DptoId } from '@/lib/calculo/tipos'
 import type { HistorialDpto } from '@/lib/datos/historial'
 import { Hoja } from './Hoja'
+import { COPYS } from '@/lib/copys'
 
 /**
  * `pagos` y `agua` · la historia del departamento. `03-pantallas.md`.
@@ -28,56 +29,46 @@ export function HojaHistorial({ dpto, modo }: { dpto: DptoId; modo: 'pagos' | 'a
 
   const filas = [...(data?.filas ?? [])].reverse()
 
+  const titulo = esAgua ? COPYS.historial.tituloAgua(dpto) : COPYS.historial.tituloPagos(dpto)
+
   return (
-    <Hoja titulo={esAgua ? `Tu consumo de agua · ${dpto}` : `Historial de pagos · ${dpto}`} altura="alta">
+    <Hoja titulo={titulo} altura="alta">
       <div className="hoja-cuerpo">
         <p className={`tipo-etiqueta-pequena ${esAgua ? 'text-agua' : 'text-gris'} historial-hoja-etiqueta`}>
-          {esAgua ? `Tu consumo de agua · ${dpto}` : `Historial de pagos · ${dpto}`}
+          {titulo}
         </p>
         <h2 className="tipo-titulo-hoja historial-hoja-titulo">
-          {filas.length} {esAgua ? 'meses de lecturas' : 'meses registrados'}
+          {esAgua ? COPYS.historial.mesesDeLecturas(filas.length) : COPYS.historial.mesesRegistrados(filas.length)}
         </h2>
 
-        {isLoading && <p className="tipo-cuerpo-menor text-gris">Cargando…</p>}
-        {isError && (
-          <p className="tipo-cuerpo-menor text-gris">
-            No se pudo cargar. Revisa la conexión y vuelve a intentarlo.
-          </p>
-        )}
+        {isLoading && <p className="tipo-cuerpo-menor text-gris">{COPYS.historial.cargando}</p>}
+        {isError && <p className="tipo-cuerpo-menor text-gris">{COPYS.historial.noSePudo}</p>}
         {!isLoading && !isError && filas.length === 0 && (
-          <p className="tipo-cuerpo-menor text-gris">
-            Todavía no hay meses publicados. Aquí van a aparecer en cuanto se cierre el primero.
-          </p>
+          <p className="tipo-cuerpo-menor text-gris">{COPYS.historial.vacio}</p>
         )}
 
-        {filas.map((f) =>
-          esAgua ? (
-            <div key={f.mes} className="historial-hoja-fila">
-              <span className="tipo-cuerpo-chico min-w-0 flex-1 truncate">{f.etiqueta}</span>
-              <span className="tipo-mono-etiqueta historial-hoja-m3 text-gris">{fmt(f.m3)} m³</span>
-              <span className="tipo-monto-lista-chico historial-hoja-monto">
-                {f.cuota === null ? '—' : fmt(f.cuota)}
-              </span>
-            </div>
-          ) : (
-            <div key={f.mes} className="historial-hoja-fila">
-              <span className="min-w-0 flex-1">
-                <span className="tipo-cuerpo-chico block">{f.etiqueta}</span>
-                <span className="tipo-contexto-mini block text-gris historial-hoja-detalle">
-                  {f.estado === 'aviso'
-                    ? `avisó el ${fechaCorta(f.fecha)}`
-                    : f.estado === 'confirmado'
-                      ? aporteDeFila(f)?.completo === false
-                        ? `pagaste S/ ${fmt(f.monto ?? 0)} · te faltan S/ ${fmt(round2((f.cuota ?? 0) - (f.monto ?? 0)))}`
-                        : `${fechaCorta(f.fecha)} · op. ${f.operacion ?? '—'}`
-                      : 'pendiente'}
+        {filas.length > 0 && (
+          <ul className="tarjeta tarjeta-lista lista">
+            {filas.map((f) => (
+              <li key={f.mes} className="fila">
+                <span className="fila-texto">
+                  <span className="tipo-cuerpo-lista">{f.etiqueta}</span>
+                  <span className="tipo-contexto text-gris fila-detalle">
+                    {esAgua
+                      ? COPYS.historial.m3(fmt(f.m3))
+                      : f.estado === 'aviso'
+                        ? COPYS.historial.avisoEl(fechaCorta(f.fecha))
+                        : f.estado === 'confirmado'
+                          ? aporteDeFila(f)?.completo === false
+                            ? COPYS.historial.pagasteYFalta(fmt(f.monto ?? 0), fmt(round2((f.cuota ?? 0) - (f.monto ?? 0))))
+                            : COPYS.historial.confirmado(fechaCorta(f.fecha), f.operacion ?? '—')
+                          : COPYS.historial.pendiente}
+                  </span>
                 </span>
-              </span>
-              <span className="tipo-monto-lista-chico historial-hoja-cuota">
-                {f.cuota === null ? '—' : fmt(f.cuota)}
-              </span>
-            </div>
-          ),
+                <span className="tipo-monto-fila">{f.cuota === null ? '—' : fmt(f.cuota)}</span>
+              </li>
+            ))}
+          </ul>
         )}
       </div>
     </Hoja>

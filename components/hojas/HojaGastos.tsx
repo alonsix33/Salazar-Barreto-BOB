@@ -30,7 +30,7 @@ export function HojaGastos({ mes }: { mes: MesId }) {
         ) : !r.valido ? (
           <p className="tipo-cuerpo-medio text-gris hoja-estado">{r.motivoInvalido}</p>
         ) : (
-          <ul className="lista">
+          <ul className="tarjeta tarjeta-lista lista">
             {r.gastos.map((g) => (
               <li key={g.concepto} className="fila">
                 <span className="fila-texto">

@@ -35,7 +35,7 @@ export function HojaReparto({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) 
           <p className="tipo-cuerpo-medio text-gris hoja-estado">{r.motivoInvalido}</p>
         ) : (
           <>
-            <ul className="lista">
+            <ul className="tarjeta tarjeta-lista lista">
               {DPTOS.map((d) => {
                 const q = r.cuotas[d.id]
                 const propio = d.id === dpto
