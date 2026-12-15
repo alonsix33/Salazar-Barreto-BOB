@@ -2534,23 +2534,6 @@ li:has(> .lectura-ahora) + li > .fila {
   margin-top: 6px;
 }
 
-.cargos-nota {
-  margin: 18px 12px 0;
-  text-align: center;
-}
-/* Un cargo que se aplica todos los meses: cabecera como una fila, su
-   explicación, y el botón para cambiarlo. */
-.cargo-cabeza {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-fila-x);
-}
-.cargo-texto {
-  margin: 14px 0 0;
-}
-.cargo-boton {
-  margin-top: 20px;
-}
 
 .correccion-motivo {
   margin-top: 22px;
@@ -2699,6 +2682,10 @@ li:has(> .lectura-ahora) + li > .fila {
 /* Un gasto fijo que este mes no se cobra: la fila queda, en gris. */
 .fila.fijo-inactivo {
   border-bottom: 0;
+  border-top: 1px solid var(--color-linea);
+}
+/* Los m³ del lavado, bajo su casilla: la cifra y el botón para cambiarla. */
+.fila.lavado-consumo {
   border-top: 1px solid var(--color-linea);
 }
 /* La casilla dentro de una tarjeta: sin línea propia, la tarjeta ya enmarca. */

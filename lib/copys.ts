@@ -872,7 +872,12 @@ export const COPYS = {
     comoSeReparte:
       'Entre los que pagan se reparte por su porcentaje, ajustado para que sumen 100 %.',
     aFavorDe: (dpto: string) => `a favor del ${dpto}`,
-    reasignaciones: 'Reasignaciones de agua · ¿siguen?',
+    reasignaciones: 'Agua que se cobra aparte',
+    lavadoConsumo: 'Consumo de cada mes',
+    lavadoConsumoNota: 'Si lo cambias, vale desde este mes y les llega el aviso. Los meses publicados no se tocan.',
+    lavadoCambiar: 'Cambiar',
+    lavadoCambiarAria: (concepto: string, dpto: string) => `Cambiar el consumo del ${concepto} del ${dpto}`,
+    lavadoTeclado: (concepto: string, dpto: string) => `Consumo mensual del ${concepto} · ${dpto}`,
     lavadoActivo: 'activo · se descuenta del área común',
     lavadoInactivo: 'desactivado este mes',
     // `01` §3.3: activado, pero este mes no había de dónde sacarlo (poca área
@@ -959,25 +964,6 @@ export const COPYS = {
         : `${a.mesesPublicados} meses de ${a.anio}, de ${a.desde} a ${a.hasta}.`,
   },
 
-  cargos: {
-    titulo: 'Cargos y créditos activos',
-    intro: 'Lo que se aplica todos los meses hasta que alguien lo cambie.',
-    dptoYDesde: (dpto: string, desde: string | null) =>
-      desde === null ? `Al ${dpto} · activo` : `Al ${dpto} · activo desde ${desde}`,
-    m3AlMes: 'm³ al mes',
-    /** El concepto viene de la base en minúscula («lavado de vehículo»); como título va con mayúscula. */
-    nombre: (concepto: string) => concepto.charAt(0).toUpperCase() + concepto.slice(1),
-    lavadoTexto: (dpto: string) =>
-      `Sale del caño común, así que se resta del área común y se le suma al ${dpto}.`,
-    noReescribe: 'Un cambio aplica desde el mes que se está cerrando. Los meses ya publicados no se tocan.',
-    etiquetaTeclado: (concepto: string, dpto: string) => `Consumo mensual del ${concepto} · ${dpto}`,
-    cambiarConsumo: 'Cambiar el consumo',
-    ninguno: 'No hay ninguna reasignación configurada.',
-    noHayOtros: 'No hay otros cargos ni créditos activos.',
-    noHayNinguno: 'No hay cargos ni créditos activos.',
-    deUnSoloMes:
-      'Los de un solo mes se añaden en el paso 5 al cerrar el mes, o en «Corregir un mes publicado» si ese mes ya cerró.',
-  },
 
   correccion: {
     lecturasIntro: 'Toca la que haya que cambiar. La cuota de cada uno se recalcula antes de guardar.',
@@ -1087,10 +1073,6 @@ export const COPYS = {
     notaCorregir: 'Lecturas, recibos, gastos, lo que sea',
     accesoFijos: 'Gastos fijos',
     notaFijos: (n: number, total: string) => `${n} conceptos · S/ ${total} al mes`,
-    accesoCargos: 'Cargos y créditos',
-    notaCargos: (concepto: string, dpto: string) =>
-      `${concepto.charAt(0).toUpperCase()}${concepto.slice(1)} del ${dpto}`,
-    notaSinCargos: 'Ninguno activo',
     accesoPagosPasados: 'Pagos de un mes anterior',
     notaPagosPasados: 'Confirmar lo que llegó tarde',
     accesoExportar: 'Exportar el año en Excel',

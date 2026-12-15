@@ -512,6 +512,29 @@ test.describe('el cierre del mes, paso a paso', () => {
     // …y el total del mes NO cambia.
     expect(julio.resultado.totalMes).toBe(3374.38)
   })
+
+  /**
+   * Los m³ del lavado se cambian en el paso 5, no en una herramienta aparte
+   * del panel. El cambio tiene que verse en el mes que se cierra y **no** en
+   * los ya publicados.
+   */
+  test('cambiar el consumo del lavado en el paso 5: julio lo toma, junio no se mueve', async ({ page }) => {
+    await llegarAPaso(page, 5)
+    await expect(page.getByRole('heading', { name: '¿Pasó algo fuera de lo normal?' })).toBeVisible()
+    await expect(page.getByText('Agua que se cobra aparte')).toBeVisible()
+
+    await page.getByRole('button', { name: 'Cambiar el consumo del lavado de vehículo del 401' }).click()
+    for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Borrar', exact: true }).click()
+    await teclear(page, '3')
+
+    await expect(page.locator('.lavado-consumo')).toContainText('3.00')
+    await expect(async () => {
+      const julio = await (await page.request.get('/api/meses/2026-07')).json()
+      expect(julio.resultado.lavado).toBe(3)
+    }).toPass()
+    const junio = await (await page.request.get('/api/meses/2026-06')).json()
+    expect(junio.resultado.lavado, 'el mes publicado no se mueve').toBe(1.5)
+  })
 })
 
 /**
@@ -522,6 +545,11 @@ test.describe('el cierre del mes, paso a paso', () => {
  * al paso 4, que es lo único que cambia aquí.
  */
 async function llegarAPaso4Julio(page: Page) {
+  await llegarAPaso(page, 4)
+  await expect(page.getByRole('heading', { name: 'Los gastos que no cambian' })).toBeVisible()
+}
+
+async function llegarAPaso(page: Page, paso: number) {
   for (const [dpto, valor] of Object.entries(JULIO)) {
     const r = await page.request.put('/api/meses/2026-07/lecturas', {
       data: {
@@ -535,12 +563,11 @@ async function llegarAPaso4Julio(page: Page) {
     data: { aguaM3: 81, aguaMonto: 338.6, luz: 361.2, version: await versionDe(page, '2026-07') },
   })
   expect(rec.ok()).toBeTruthy()
-  const p = await page.request.put('/api/meses/2026-07/paso', { data: { paso: 4 } })
+  const p = await page.request.put('/api/meses/2026-07/paso', { data: { paso } })
   expect(p.ok()).toBeTruthy()
 
   await page.goto('/admin')
   await page.getByRole('button', { name: /Seguir con/ }).click()
-  await expect(page.getByRole('heading', { name: 'Los gastos que no cambian' })).toBeVisible()
 }
 
 test.describe('paso 4 · gastos anuales, activar y desactivar', () => {

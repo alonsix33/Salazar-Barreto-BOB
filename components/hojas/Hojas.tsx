@@ -20,7 +20,7 @@ import {
 
 export type ClaveHoja =
   | 'bob' | 'calculo' | 'pagos' | 'agua' | 'pagar' | 'aviso-ok'
-  | 'wizard' | 'cargos' | 'export' | 'corregir' | 'confirmar-pagos' | 'gastos-fijos'
+  | 'wizard' | 'export' | 'corregir' | 'confirmar-pagos' | 'gastos-fijos'
   | 'gastos' | 'reparto' | 'recibo' | 'ajustes'
 
 interface Contexto {

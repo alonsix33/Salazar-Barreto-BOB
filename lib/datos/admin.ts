@@ -47,7 +47,6 @@ export interface DatosAdmin {
   paso: number
   pagos: FilaPago[]
   gastosFijos: { concepto: string; monto: number | null; anual: boolean; activo: boolean }[]
-  lavado: { dpto: string; concepto: string; m3: number; desde: string } | null
   /**
    * Los años que se pueden exportar, con **cuántos meses publicados** llevan.
    *
@@ -123,7 +122,6 @@ export async function panelDeAdmin(): Promise<DatosAdmin> {
   const cierre = foto.cierreDe(mesACerrar)
   const resultado = mesPublicado ? foto.resultadoDe(mesPublicado) : null
   const pagosMes: PagosMes = mesPublicado ? foto.pagosDe(mesPublicado) : {}
-  const reasignacion = foto.crudos.reasignaciones[0] ?? null
 
   // Los fijos vigentes en el mes a cerrar, activos e inactivos: el panel
   // necesita ver los dos (los inactivos, para poder reactivarlos). La regla de
@@ -161,14 +159,6 @@ export async function panelDeAdmin(): Promise<DatosAdmin> {
         anual: f.anual,
         activo: f.activo,
       })),
-    lavado: reasignacion
-      ? {
-          dpto: reasignacion.dptoId,
-          concepto: reasignacion.concepto,
-          m3: reasignacion.m3,
-          desde: reasignacion.desde,
-        }
-      : null,
     anios: aniosExportables(publicados),
     bob: { modo: modoDeBob(), porQue: porQueEseModo() },
   }

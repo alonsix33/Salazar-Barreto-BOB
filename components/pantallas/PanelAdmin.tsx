@@ -167,17 +167,6 @@ export function PanelAdmin({ datos }: { datos: DatosAdmin }) {
             onClick={() => abrir('gastos-fijos')}
             icono={<path d="M5 7h14M5 12h14M5 17h9" />}
           />
-          <Acceso
-            /* `04` lo lista como «Cargos adicionales y créditos»: lo que se
-               aplica todos los meses hasta que alguien lo cambie. El ícono es
-               un más y un menos —un cargo suma, un crédito resta—, no el del
-               lavado, que hoy es solo el único que hay. */
-            titulo={COPYS.admin.accesoCargos}
-            nota={datos.lavado ? COPYS.admin.notaCargos(datos.lavado.concepto, datos.lavado.dpto) : COPYS.admin.notaSinCargos}
-            tono="bg-agua-suave text-agua-texto"
-            onClick={() => abrir('cargos')}
-            icono={<path d="M7 4v6M4 7h6M14 17h6M5 19L19 5" />}
-          />
           {datos.publicados.length > 1 && (
             <Acceso
               titulo={COPYS.admin.accesoPagosPasados}

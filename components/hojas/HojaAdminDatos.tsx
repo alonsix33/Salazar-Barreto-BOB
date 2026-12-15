@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { COPYS } from '@/lib/copys'
 import type { DatosAdmin } from '@/lib/datos/admin'
 import { Hoja } from './Hoja'
-import { HojaCargos } from './HojaCargos'
 import { HojaExport } from './HojaExport'
 import { HojaCorregir } from './HojaCorregir'
 import { HojaPagosPasados } from './HojaPagosPasados'
@@ -25,18 +24,16 @@ import { mensajeDeError } from '@/lib/errores-ui'
 export function HojaAdminDatos({
   modo,
 }: {
-  modo: 'export' | 'cargos' | 'corregir' | 'pagos' | 'gastos-fijos'
+  modo: 'export' | 'corregir' | 'pagos' | 'gastos-fijos'
 }) {
   const titulo =
     modo === 'export'
-      ? 'Exportar el año'
-      : modo === 'cargos'
-        ? 'Cargos y créditos'
-        : modo === 'pagos'
-          ? COPYS.pagos.confirmarPasados
-          : modo === 'gastos-fijos'
-            ? 'Gastos fijos del edificio'
-            : 'Corregir un mes publicado'
+      ? COPYS.exportar.titulo
+      : modo === 'pagos'
+        ? COPYS.pagos.confirmarPasados
+        : modo === 'gastos-fijos'
+          ? COPYS.gastosFijos.titulo
+          : COPYS.correccion.corregirMes
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['admin'],
     queryFn: async (): Promise<DatosAdmin> => {
@@ -73,7 +70,6 @@ export function HojaAdminDatos({
   }
 
   if (modo === 'export') return <HojaExport anios={data.anios} />
-  if (modo === 'cargos') return <HojaCargos lavado={data.lavado} />
   if (modo === 'pagos') return <HojaPagosPasados publicados={data.publicados} />
   if (modo === 'gastos-fijos') {
     return <HojaGastosFijos gastosFijos={data.gastosFijos} vigenteDesde={data.mesACerrar} />

@@ -54,8 +54,6 @@ export function Hojas() {
       return <HojaWizard />
     case 'export':
       return <HojaAdminDatos modo="export" />
-    case 'cargos':
-      return <HojaAdminDatos modo="cargos" />
     case 'corregir':
       // La lista de meses publicados la trae la misma consulta del panel: la
       // hoja deja elegir cuál se corrige, no solo el último.
