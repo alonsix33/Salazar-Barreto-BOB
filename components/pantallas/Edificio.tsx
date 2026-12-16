@@ -108,8 +108,8 @@ export function Edificio({
             const pago = pagos[d.id]
             const propio = d.id === dpto
             return (
-              <li key={d.id} className={`fila ${propio ? 'fila-propia' : ''}`}>
-                <span className="tipo-numero-dpto edificio-dpto">{d.id}</span>
+              <li key={d.id} className="fila">
+                <span className="num-columna"><span className={`tipo-numero-dpto ${propio ? 'num-tu' : ''}`}>{d.id}</span></span>
                 <span className="fila-texto">
                   <span className={`tipo-cuerpo truncate ${propio ? '' : 'text-gris'}`}>
                     {propio ? COPYS.vecino.tu : d.nombre}

@@ -212,7 +212,7 @@ export const COPYS = {
   reparto: {
     titulo: 'Cómo se repartió',
     nota: 'El mantenimiento se reparte según el tamaño de cada departamento. El agua, según lo que marcó cada medidor.',
-    fila: (mant: string, agua: string) => `Mantenimiento ${mant} + agua ${agua}`,
+    fila: (mant: string, agua: string) => `mant. ${mant} + agua ${agua}`,
     conDescuento: (credito: string) => ` − descuento ${credito}`,
     losSiete: 'Los siete',
     redondeo: (centimos: number, sobra: boolean) =>

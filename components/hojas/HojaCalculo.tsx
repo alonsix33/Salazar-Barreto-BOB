@@ -86,7 +86,7 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
       <Seccion n={2} titulo="Lo que midió cada medidor">
         {DPTOS.map((d, i) => (
           <div key={d.id} className={`calculo-fila ${i === 0 ? 'calculo-fila-primera' : ''}`}>
-            <span className={`tipo-mono-chico calculo-dpto ${d.id === dpto ? 'text-agua' : ''}`}>{d.id}</span>
+            <span className="calculo-dpto"><span className={`tipo-mono-chico ${d.id === dpto ? 'num-tu num-tu-agua' : ''}`}>{d.id}</span></span>
             <span className="tipo-contexto-chico min-w-0 flex-1 truncate text-gris">
               {fmt3(c.cuotas[d.id].lecturaAnterior)} → {fmt3(c.cuotas[d.id].lecturaActual)}
             </span>
@@ -132,7 +132,7 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
               key={d.id}
               className={`calculo-fila ${i === 0 ? 'calculo-fila-primera' : ''} ${propio ? 'calculo-fila-propia' : ''}`}
             >
-              <span className={`tipo-mono-chico calculo-dpto ${propio ? 'text-agua' : ''}`}>{d.id}</span>
+              <span className="calculo-dpto"><span className={`tipo-mono-chico ${propio ? 'num-tu num-tu-agua' : ''}`}>{d.id}</span></span>
               <span className="tipo-contexto-chico min-w-0 flex-1 truncate text-gris">
                 {q.lavado
                   ? `${fmt(q.m3medidos)} + ${fmt(q.lavado)} = ${fmt(q.m3)} m³`

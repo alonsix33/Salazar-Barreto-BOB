@@ -40,11 +40,15 @@ export function HojaReparto({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) 
                 const q = r.cuotas[d.id]
                 const propio = d.id === dpto
                 return (
-                  <li key={d.id} className={`fila ${propio ? 'fila-propia' : ''}`}>
+                  <li key={d.id} className="fila">
+                    {/* Solo tu número va en círculo: en una lista de los siete,
+                        el círculo dice «este eres tú». */}
+                    <span className="num-columna">
+                      <span className={`tipo-numero-dpto ${propio ? 'num-tu' : ''}`}>{d.id}</span>
+                    </span>
                     <span className="fila-texto">
-                      <span className="tipo-numero-dpto">
-                        {d.id}
-                        {propio && <span className="tipo-cuerpo-destacado"> · {COPYS.vecino.tu}</span>}
+                      <span className={`tipo-cuerpo-lista truncate ${propio ? '' : 'text-gris'}`}>
+                        {propio ? COPYS.vecino.tu : d.nombre}
                       </span>
                       <span className="tipo-contexto text-gris fila-detalle">
                         {T.fila(fmt(q.mantenimiento), fmt(q.agua))}

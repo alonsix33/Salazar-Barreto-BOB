@@ -1103,12 +1103,6 @@
    P1 · Inicio · la pantalla que define todo
    ══════════════════════════════════════════════════════════════════════════ */
 
-.fila-propia {
-  margin: 0 -10px;
-  padding-left: 10px;
-  padding-right: 10px;
-  border-radius: var(--radius-mini);
-}
 .punto {
   width: var(--spacing-punto);
   height: var(--spacing-punto);
@@ -1314,10 +1308,6 @@
 }
 .calculo-fila-comun {
   border-top: 1px solid var(--color-borde-tarjeta);
-}
-.calculo-dpto {
-  width: 38px;
-  flex: 0 0 auto;
 }
 .calculo-suman {
   display: flex;
@@ -3400,8 +3390,31 @@ a.fila:hover {
 .fila-toque:active {
   opacity: 0.55;
 }
-.fila-propia .tipo-numero-dpto {
+/* Tu departamento, en las listas de los siete: solo tu número va en círculo,
+   del color con que cada pantalla dice «tú». Los demás quedan sueltos y
+   centrados en la misma columna, así todos alinean. */
+.num-columna,
+.calculo-dpto {
+  width: 38px;
+  flex: 0 0 auto;
+  display: flex;
+  justify-content: center;
+}
+.num-tu {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-pildora);
+  background: var(--color-terra-suave);
   color: var(--color-terra-oscuro);
+}
+.num-tu-agua {
+  width: 30px;
+  height: 30px;
+  background: var(--color-agua-suave);
+  color: var(--color-agua-texto);
 }
 
 /* ── La cifra grande ─────────────────────────────────────────────────── */
@@ -3684,10 +3697,6 @@ a.fila:hover {
 }
 .edificio-total {
   margin: 16px 0 12px;
-}
-.edificio-dpto {
-  width: 38px;
-  flex: 0 0 auto;
 }
 .gasto {
   padding: 14px 0;
@@ -4059,6 +4068,12 @@ a.fila:hover {
 .avisos-mes {
   margin-top: 14px;
   margin-bottom: 10px;
+}
+/* El primer mes, con el mismo aire sobre él que hay entre un mes y otro
+   (el hueco de la columna más el margen): pegado al subtítulo se leía como
+   parte de la cabecera. */
+.columna > section:first-child .avisos-mes {
+  margin-top: 26px;
 }
 .aviso-icono {
   width: 40px;
