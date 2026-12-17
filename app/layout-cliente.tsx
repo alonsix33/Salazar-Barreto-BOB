@@ -99,12 +99,21 @@ function DatosAlDia() {
      */
     let vioCopia = true
     /**
+     * Una comprobación forzada cayó con la app en segundo plano (el reintento
+     * a los 3 s, mientras el vecino saltó al banco): se hace al volver, sin el
+     * plazo de 5 s, que si no la saltaba y la pantalla quedaba vieja.
+     */
+    let pendiente = false
+    /**
      * Sin `forzar`, como mucho una cada `ENTRE_COMPROBACIONES_MS` (volver a la
      * app varias veces seguidas). Con `forzar`, siempre: un aviso push o un
      * refresco que pudo perderse.
      */
     const comprobar = async (forzar = false) => {
-      if (document.visibilityState !== 'visible') return
+      if (document.visibilityState !== 'visible') {
+        if (forzar) pendiente = true
+        return
+      }
       if (pidiendo) {
         if (forzar) otraVez = true
         return
@@ -112,6 +121,7 @@ function DatosAlDia() {
       const ahora = Date.now()
       if (!forzar && ahora - ultima < ENTRE_COMPROBACIONES_MS) return
       ultima = ahora
+      pendiente = false
       pidiendo = true
       try {
         const r = await fetch('/api/version', { cache: 'no-store' })
@@ -144,7 +154,7 @@ function DatosAlDia() {
         }
       }
     }
-    const alVolver = () => void comprobar()
+    const alVolver = () => void comprobar(pendiente)
     comprobarTrasNavegar.current = () => void comprobar(true)
     const alRefrescar = () => {
       refrescadoEn.current = Date.now()
