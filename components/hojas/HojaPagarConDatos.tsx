@@ -14,6 +14,10 @@ import { Hoja } from './Hoja'
 export function HojaPagarConDatos({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
   const { data, isLoading, isError } = useQuery({
     queryKey: ['pagar', mes, dpto],
+    // Es la hoja del dinero: se renueva cada vez que se abre (enseña lo que
+    // tenía mientras tanto). Si no, otro teléfono del mismo departamento
+    // seguía ofreciendo transferir después de que alguien ya avisó el pago.
+    staleTime: 0,
     queryFn: async (): Promise<{
       resultado: ResultadoMes
       pago: Pago | null

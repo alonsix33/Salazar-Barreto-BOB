@@ -86,3 +86,37 @@ test('una pantalla servida desde la copia del worker se renueva sola', async ({ 
   await expect(otra.getByText(/Pagado|Estás al día/).first()).toBeVisible()
   await contexto.unrouteAll({ behavior: 'ignoreErrors' })
 })
+
+test.describe('un refresco que Next descarta', () => {
+  // El worker pasa por fuera de `page.route`: sin él, el freno alcanza a todo.
+  test.use({ serviceWorkers: 'block' })
+
+  test('avisar el pago y cambiar de pestaña al instante no vuelve a decir «Pendiente»', async ({ page }) => {
+    await page.context().addCookies([{ name: 'sb_dpto', value: '501', domain: 'localhost', path: '/' }])
+    let lento = false
+    // Las pantallas pedidas de verdad (no las precargas) tardan 1,5 s: el
+    // refresco tras avisar sigue en vuelo cuando el vecino toca otra pestaña.
+    await page.route('**/*', async (ruta) => {
+      const h = ruta.request().headers()
+      if (lento && h['rsc'] && !h['next-router-prefetch']) await new Promise((ok) => setTimeout(ok, 1500))
+      await ruta.continue().catch(() => undefined)
+    })
+    await page.goto('/mis-pagos')
+    await expect(page.getByText('Pendiente').first()).toBeVisible()
+    await page.locator('nav a[href="/"]').click()
+    await page.getByRole('button', { name: /Pagar mi cuota/ }).first().click()
+    await page.getByRole('button', { name: 'Ya transferí' }).click()
+    lento = true
+    const aviso = page.waitForResponse((r) => r.url().includes('/api/pagos/aviso'))
+    await page.getByRole('button', { name: 'Avisar que ya pagué' }).click()
+    expect((await aviso).ok()).toBeTruthy()
+    await page.getByRole('button', { name: 'Entendido' }).click()
+    await page.waitForTimeout(400)
+    await page.locator('nav a[href="/mis-pagos"]').click()
+    await expect(page.getByText(/En verificación/).first()).toBeVisible({ timeout: 8000 })
+    lento = false
+    await page.locator('nav a[href="/"]').click()
+    await expect(page.getByText(/En verificación/).first()).toBeVisible({ timeout: 8000 })
+    await expect(page.getByRole('button', { name: /Pagar mi cuota/ })).toHaveCount(0)
+  })
+})

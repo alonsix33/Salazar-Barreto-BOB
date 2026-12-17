@@ -2,7 +2,9 @@
 
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
+import { EVENTO_REFRESCADO } from '@/lib/refresco'
 import { ProveedorHojas, useHoja } from '@/components/hojas/Hojas'
 import { ProveedorNumpad } from '@/components/Numpad'
 import { ProveedorContexto, useContexto } from '@/components/hojas/Contexto'
@@ -56,21 +58,43 @@ function huellaMostrada(): string | null {
  * worker (la red tardó más de 3 s) trae una huella vieja y se renueva en cuanto
  * hay red; y un cambio de otro vecino justo después de una acción propia no se
  * pierde. Nada corre en segundo plano ni cada tanto.
+ *
+ * **Un refresco que se perdió se repite.** Next descarta un `router.refresh()`
+ * en vuelo si el vecino cambia de pestaña o cierra una hoja antes de que
+ * vuelva, y entonces la pestaña sale de lo precargado, que no vence solo: tras
+ * avisar el pago y tocar «Mis pagos» al instante, decía «Pendiente» (lo
+ * reprodujo el verificador adversarial). Por eso, durante unos segundos
+ * después de cada refresco, al cambiar de pantalla se compara otra vez —la
+ * huella de la página es la de lo que se ve— y se refresca si hace falta.
+ * Fuera de esa ventana no se pide nada al navegar.
  */
 function DatosAlDia() {
   const cola = useQueryClient()
+  const ruta = usePathname()
+  /** Cuándo fue el último refresco (de quien sea: una acción propia o esta comprobación). */
+  const refrescadoEn = useRef(0)
+  const comprobarTrasNavegar = useRef<() => void>(() => undefined)
   // Por el proveedor de hojas: si una hoja se cierra mientras el refresco está
   // en vuelo, el atrás del cierre lo descartaría; `refrescar` lo repite al cerrar.
   const { refrescar } = useHoja()
   useEffect(() => {
     let ultima = 0
     let pidiendo = false
-    /** Para no refrescar dos veces por la misma huella si el servidor tarda en reflejarla. */
-    let refrescadoPor: string | null = null
-    const comprobar = async () => {
-      if (document.visibilityState !== 'visible' || pidiendo) return
+    /** Se pidió comprobar mientras otra comprobación estaba en vuelo. */
+    let otraVez = false
+    /**
+     * Sin `forzar`, como mucho una cada `ENTRE_COMPROBACIONES_MS` (volver a la
+     * app varias veces seguidas). Con `forzar`, siempre: un aviso push o un
+     * refresco que pudo perderse.
+     */
+    const comprobar = async (forzar = false) => {
+      if (document.visibilityState !== 'visible') return
+      if (pidiendo) {
+        if (forzar) otraVez = true
+        return
+      }
       const ahora = Date.now()
-      if (ahora - ultima < ENTRE_COMPROBACIONES_MS) return
+      if (!forzar && ahora - ultima < ENTRE_COMPROBACIONES_MS) return
       ultima = ahora
       pidiendo = true
       try {
@@ -81,41 +105,64 @@ function DatosAlDia() {
         const cuerpo = (await r.json()) as { version?: unknown }
         const actual = typeof cuerpo.version === 'string' ? cuerpo.version : null
         const mostrada = huellaMostrada()
-        if (!actual || !mostrada || actual === mostrada || actual === refrescadoPor) return
-        refrescadoPor = actual
+        if (!actual || !mostrada || actual === mostrada) return
         refrescar()
       } catch {
         // Sin red: se vuelve a intentar al volver a la app.
       } finally {
         pidiendo = false
+        if (otraVez) {
+          otraVez = false
+          void comprobar(true)
+        }
       }
+    }
+    const alVolver = () => void comprobar()
+    comprobarTrasNavegar.current = () => void comprobar(true)
+    const alRefrescar = () => {
+      refrescadoEn.current = Date.now()
+    }
+    // Cerrar una hoja es un «atrás» que no cambia la ruta, y también descarta.
+    const alAtras = () => {
+      if (Date.now() - refrescadoEn.current < VENTANA_TRAS_REFRESCO_MS) setTimeout(() => comprobarTrasNavegar.current(), 0)
     }
     const alMensaje = (ev: MessageEvent) => {
       // `data` es `any`: se mira una sola clave y se compara con literales.
       const tipo = (ev.data as { tipo?: unknown } | null)?.tipo
       if (tipo === 'sb:datos-nuevos') {
         // Llegó un aviso push con la app abierta.
-        ultima = 0
-        void comprobar()
+        void comprobar(true)
       } else if (tipo === 'desde-red') {
         // Volvió la red: lo que se guardó a partir de la copia del worker se
         // pide de nuevo, y se mira si la pantalla quedó vieja.
         void cola.invalidateQueries({ predicate: (q) => esDesdeCache(q.state.data) })
-        void comprobar()
+        void comprobar(true)
       }
     }
     void comprobar()
     navigator.serviceWorker?.addEventListener('message', alMensaje)
-    document.addEventListener('visibilitychange', comprobar)
-    window.addEventListener('pageshow', comprobar)
+    document.addEventListener('visibilitychange', alVolver)
+    window.addEventListener('pageshow', alVolver)
+    window.addEventListener(EVENTO_REFRESCADO, alRefrescar)
+    window.addEventListener('popstate', alAtras)
     return () => {
-      document.removeEventListener('visibilitychange', comprobar)
-      window.removeEventListener('pageshow', comprobar)
+      document.removeEventListener('visibilitychange', alVolver)
+      window.removeEventListener('pageshow', alVolver)
+      window.removeEventListener(EVENTO_REFRESCADO, alRefrescar)
+      window.removeEventListener('popstate', alAtras)
       navigator.serviceWorker?.removeEventListener('message', alMensaje)
     }
   }, [refrescar, cola])
+
+  // Cambió la pantalla poco después de un refresco: ¿se perdió?
+  useEffect(() => {
+    if (Date.now() - refrescadoEn.current < VENTANA_TRAS_REFRESCO_MS) comprobarTrasNavegar.current()
+  }, [ruta])
   return null
 }
+
+/** Cuánto puede tardar en volver un refresco que una navegación podría descartar. */
+const VENTANA_TRAS_REFRESCO_MS = 15_000
 
 /**
  * Lo que piden las hojas del vecino, pedido **antes** de que las abra.

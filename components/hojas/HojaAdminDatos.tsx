@@ -36,6 +36,9 @@ export function HojaAdminDatos({
           : COPYS.correccion.corregirMes
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['admin'],
+    // Avisar un pago no manda push: sin esto, el administrador con la app
+    // abierta no veía los avisos nuevos hasta salir y volver.
+    staleTime: 30_000,
     queryFn: async (): Promise<DatosAdmin> => {
       const r = await fetch('/api/admin/panel')
       // El 401 se distingue: no es que la app falle, es que hay que volver a

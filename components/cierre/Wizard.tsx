@@ -45,6 +45,9 @@ export function Wizard({ mes }: { mes: MesId }) {
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: [...CLAVE, mes],
+    // Con dos teléfonos abriendo el asistente, el borrador guardado sin
+    // vencimiento traía una versión vieja y el servidor respondía conflicto.
+    staleTime: 30_000,
     queryFn: async (): Promise<Borrador> => {
       const r = await fetch(`/api/meses/${mes}/borrador`)
       const cuerpo = await r.json()
