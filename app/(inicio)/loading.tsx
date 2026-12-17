@@ -16,5 +16,5 @@ import { Esqueleto } from '@/components/ui/Esqueleto'
  * ninguna URL; solo acota hasta dónde llega esta espera.
  */
 export default function Cargando() {
-  return <Esqueleto />
+  return <Esqueleto forma="inicio" />
 }

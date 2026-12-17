@@ -6,5 +6,5 @@ import { Esqueleto } from '@/components/ui/Esqueleto'
  * dejaba un margen abajo que luego desaparecía, con el contenido dando un salto.
  */
 export default function Cargando() {
-  return <Esqueleto conNav={false} filas={3} />
+  return <Esqueleto forma="admin" />
 }

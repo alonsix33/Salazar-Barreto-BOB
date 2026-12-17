@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { EnlaceAlTocar } from '@/components/EnlaceAlTocar'
 import { useEffect, useRef } from 'react'
 import type { MesId } from '@/lib/calculo/tipos'
 import { nombreMes } from '@/lib/calculo/mes'
@@ -35,7 +35,8 @@ export function SelectorMeses({ meses, activo }: { meses: readonly ResumenMes[];
       {meses.map((m) => {
         const esActivo = m.mes === activo
         return (
-          <Link
+          // Al tocar y no al aparecer: eran doce precargas en cada visita a Edificio.
+          <EnlaceAlTocar
             key={m.mes}
             href={`/edificio/${m.mes}`}
             role="tab"
@@ -44,7 +45,7 @@ export function SelectorMeses({ meses, activo }: { meses: readonly ResumenMes[];
             className={`selector-mes ${esActivo ? 'selector-mes-activo' : 'selector-mes-inactivo'}`}
           >
             {esActivo ? capital(nombreMes(m.mes)) : capital(m.corto.replace(/\.$/, ''))}
-          </Link>
+          </EnlaceAlTocar>
         )
       })}
     </div>

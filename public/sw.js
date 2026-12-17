@@ -503,13 +503,25 @@ self.addEventListener('push', (ev) => {
     // Carga no-JSON: se queda el aviso por defecto.
   }
   ev.waitUntil(
-    self.registration.showNotification(datos.titulo, {
-      body: datos.cuerpo,
-      icon: '/iconos/icono-192.png',
-      badge: '/iconos/icono-192.png',
-      data: { url: datos.url || '/' },
-      tag: 'salazar-barreto',
-    }),
+    Promise.all([
+      self.registration.showNotification(datos.titulo, {
+        body: datos.cuerpo,
+        icon: '/iconos/icono-192.png',
+        badge: '/iconos/icono-192.png',
+        data: { url: datos.url || '/' },
+        tag: 'salazar-barreto',
+      }),
+      /**
+       * Un aviso push es la señal de que hay datos nuevos (se publicó un mes,
+       * se confirmó un pago). Si la app está abierta, se le dice: así renueva
+       * sus pantallas **sin consultar nada cada tanto**. La app compara su
+       * huella de versión y solo refresca si de verdad cambió (`DatosAlDia`).
+       */
+      self.clients
+        .matchAll({ type: 'window' })
+        .then((abiertas) => abiertas.forEach((c) => c.postMessage({ tipo: 'sb:datos-nuevos' })))
+        .catch(() => {}),
+    ]),
   )
 })
 

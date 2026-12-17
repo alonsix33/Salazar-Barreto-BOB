@@ -5,6 +5,8 @@ import {
   type ReactNode,
 } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { useQueryClient } from '@tanstack/react-query'
+import { avisarRefresco } from '@/lib/refresco'
 
 /**
  * Las hojas modales. `02` §4.8.
@@ -105,6 +107,7 @@ function estadoSinMarca(): Record<string, unknown> {
 
 export function ProveedorHojas({ children }: { children: ReactNode }) {
   const router = useRouter()
+  const cola = useQueryClient()
   const ruta = usePathname()
   const [hoja, setHoja] = useState<ClaveHoja | null>(null)
   const [cerrando, setCerrando] = useState(false)
@@ -206,10 +209,14 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
     refrescoPendiente.current = false
     if (!luego && !refrescar) return
     setTimeout(() => {
-      if (refrescar) router.refresh()
+      if (refrescar) {
+        void cola.invalidateQueries()
+        router.refresh()
+        avisarRefresco()
+      }
       luego?.()
     }, 0)
-  }, [router])
+  }, [router, cola])
 
   /**
    * Deja la hoja actual montada `DURACION_CIERRE_MS` más, animándose hacia
@@ -311,8 +318,12 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
    */
   const refrescar = useCallback(() => {
     if (hojaRef.current !== null) refrescoPendiente.current = true
+    // Las hojas guardan sus datos sin vencimiento: tras una acción propia se
+    // marcan viejos todos, para que la próxima vez que se abran pidan lo nuevo.
+    void cola.invalidateQueries()
     router.refresh()
-  }, [router])
+    avisarRefresco()
+  }, [router, cola])
 
   /**
    * Si la página cambia con una hoja abierta —una redirección del servidor,

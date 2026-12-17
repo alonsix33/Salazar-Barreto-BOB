@@ -1,11 +1,11 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { consultaHistorial } from '@/lib/consultas'
 import { fmt, round2 } from '@/lib/calculo/redondeo'
 import { aporteDeFila } from '@/lib/estados'
 import { fechaCorta } from '@/lib/formato'
 import type { DptoId } from '@/lib/calculo/tipos'
-import type { HistorialDpto } from '@/lib/datos/historial'
 import { Hoja } from './Hoja'
 import { COPYS } from '@/lib/copys'
 
@@ -18,14 +18,7 @@ import { COPYS } from '@/lib/copys'
  */
 export function HojaHistorial({ dpto, modo }: { dpto: DptoId; modo: 'pagos' | 'agua' }) {
   const esAgua = modo === 'agua'
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['historial', dpto],
-    queryFn: async (): Promise<HistorialDpto> => {
-      const r = await fetch(`/api/dptos/${dpto}/historial`)
-      if (!r.ok) throw new Error('No se pudo cargar el historial')
-      return r.json()
-    },
-  })
+  const { data, isLoading, isError } = useQuery(consultaHistorial(dpto))
 
   const filas = [...(data?.filas ?? [])].reverse()
 

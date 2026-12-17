@@ -96,6 +96,16 @@ export async function sinLeer(dpto: DptoId): Promise<number> {
   return Math.max(0, c.total - (c.leidosPorDpto[dpto] ?? 0))
 }
 
+/**
+ * Una huella corta de los avisos: cambia si llega uno nuevo o si alguien marca
+ * leídos. La usa la comprobación de «¿hay datos nuevos?» del teléfono.
+ */
+export async function huellaAvisos(): Promise<string> {
+  const c = await conjunto()
+  const leidos = Object.values(c.leidosPorDpto).reduce((t, n) => t + n, 0)
+  return `${c.total}.${leidos}.${c.avisos[0]?.id ?? '-'}`
+}
+
 /** Lo mismo, leído directo: después de escribir, la caché puede ir un paso atrás. */
 async function sinLeerAhora(dpto: DptoId): Promise<number> {
   const total = await prisma.aviso.count()

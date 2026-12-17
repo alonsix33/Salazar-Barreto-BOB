@@ -1,7 +1,8 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import type { MesId, PagosMes, ResultadoMes } from '@/lib/calculo/tipos'
+import type { MesId } from '@/lib/calculo/tipos'
+import { consultaMes } from '@/lib/consultas'
 
 /**
  * Un mes publicado, para las hojas que lo muestran desde el cliente.
@@ -10,12 +11,5 @@ import type { MesId, PagosMes, ResultadoMes } from '@/lib/calculo/tipos'
  * repartió» del mismo mes no vuelve a pedirlo.
  */
 export function usarMes(mes: MesId) {
-  return useQuery({
-    queryKey: ['mes', mes],
-    queryFn: async (): Promise<{ resultado: ResultadoMes; pagos: PagosMes; publicadoEn: string | null }> => {
-      const r = await fetch(`/api/meses/${mes}`)
-      if (!r.ok) throw new Error('No se pudo cargar el mes')
-      return r.json()
-    },
-  })
+  return useQuery(consultaMes(mes))
 }
