@@ -83,6 +83,22 @@ function DatosAlDia() {
     /** Se pidió comprobar mientras otra comprobación estaba en vuelo. */
     let otraVez = false
     /**
+     * Cuándo refrescó esta comprobación por última vez. Como mucho un refresco
+     * propio cada `ENTRE_REFRESCOS_MS`: si toca otro antes, se vuelve a mirar
+     * cuando pase ese tiempo. Sin este tope, con el refresco en vuelo la
+     * huella de la página seguía vieja, cada respuesta del worker volvía a
+     * comprobar y a refrescar, y se armaba un bucle de decenas de pedidos por
+     * segundo (lo reprodujo el verificador adversarial).
+     */
+    let refrescoPropio = 0
+    let reintento: ReturnType<typeof setTimeout> | null = null
+    /**
+     * El worker sirvió algo de su copia desde que se miró por última vez. Empieza
+     * en `true`: el aviso de una pantalla servida desde la copia pudo llegar
+     * antes de que esta pieza escuchara.
+     */
+    let vioCopia = true
+    /**
      * Sin `forzar`, como mucho una cada `ENTRE_COMPROBACIONES_MS` (volver a la
      * app varias veces seguidas). Con `forzar`, siempre: un aviso push o un
      * refresco que pudo perderse.
@@ -106,6 +122,17 @@ function DatosAlDia() {
         const actual = typeof cuerpo.version === 'string' ? cuerpo.version : null
         const mostrada = huellaMostrada()
         if (!actual || !mostrada || actual === mostrada) return
+        const falta = refrescoPropio + ENTRE_REFRESCOS_MS - Date.now()
+        if (falta > 0) {
+          if (!reintento) {
+            reintento = setTimeout(() => {
+              reintento = null
+              void comprobar(true)
+            }, falta)
+          }
+          return
+        }
+        refrescoPropio = Date.now()
         refrescar()
       } catch {
         // Sin red: se vuelve a intentar al volver a la app.
@@ -132,7 +159,13 @@ function DatosAlDia() {
       if (tipo === 'sb:datos-nuevos') {
         // Llegó un aviso push con la app abierta.
         void comprobar(true)
+      } else if (tipo === 'desde-cache') {
+        vioCopia = true
       } else if (tipo === 'desde-red') {
+        // Este aviso llega tras **cada** respuesta de la red, también las que
+        // provoca un refresco: solo cuenta si antes hubo algo de la copia.
+        if (!vioCopia) return
+        vioCopia = false
         // Volvió la red: lo que se guardó a partir de la copia del worker se
         // pide de nuevo, y se mira si la pantalla quedó vieja.
         void cola.invalidateQueries({ predicate: (q) => esDesdeCache(q.state.data) })
@@ -146,6 +179,7 @@ function DatosAlDia() {
     window.addEventListener(EVENTO_REFRESCADO, alRefrescar)
     window.addEventListener('popstate', alAtras)
     return () => {
+      if (reintento) clearTimeout(reintento)
       document.removeEventListener('visibilitychange', alVolver)
       window.removeEventListener('pageshow', alVolver)
       window.removeEventListener(EVENTO_REFRESCADO, alRefrescar)
@@ -160,6 +194,9 @@ function DatosAlDia() {
   }, [ruta])
   return null
 }
+
+/** Separación mínima entre dos refrescos que pide la comprobación de versión. */
+const ENTRE_REFRESCOS_MS = 3_000
 
 /** Cuánto puede tardar en volver un refresco que una navegación podría descartar. */
 const VENTANA_TRAS_REFRESCO_MS = 15_000

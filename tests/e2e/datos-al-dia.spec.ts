@@ -120,3 +120,42 @@ test.describe('un refresco que Next descarta', () => {
     await expect(page.getByRole('button', { name: /Pagar mi cuota/ })).toHaveCount(0)
   })
 })
+
+test('con una hoja abierta y el refresco lento, comprobar la versión no entra en bucle', async ({ page }) => {
+  await vecinoConCopiaGuardada(page)
+  const contexto = page.context()
+  const cuenta = { version: 0, refrescos: 0 }
+  let lento = false
+  await contexto.route('**/*', async (ruta) => {
+    const pedido = ruta.request()
+    const h = pedido.headers()
+    if (pedido.url().includes('/api/version')) cuenta.version++
+    if (h['rsc'] && decodeURIComponent(h['next-router-state-tree'] ?? '').includes('refetch')) {
+      cuenta.refrescos++
+      if (lento) await new Promise((ok) => setTimeout(ok, 2000))
+    }
+    await ruta.continue().catch(() => undefined)
+  })
+  await page.goto('/mis-pagos')
+  // Una hoja con datos propios abierta: sus pedidos pasan por el worker, y el
+  // worker avisa «desde-red» tras cada uno.
+  await page.getByText('Junio', { exact: true }).first().click()
+  await expect(page.getByRole('dialog').last()).toBeVisible()
+  await page.waitForTimeout(1500)
+  await pagoConfirmadoEnOtroLado(page)
+  cuenta.version = 0
+  cuenta.refrescos = 0
+  lento = true
+  await page.waitForTimeout(5500)
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(8000)
+  lento = false
+  await page.waitForTimeout(4000)
+  // Antes del arreglo: ~70 pedidos de versión por segundo y cientos de refrescos.
+  expect(cuenta.version, JSON.stringify(cuenta)).toBeLessThanOrEqual(8)
+  expect(cuenta.refrescos, JSON.stringify(cuenta)).toBeLessThanOrEqual(6)
+  // Y al final la pantalla quedó al día.
+  const huella = await page.evaluate(() => document.querySelector<HTMLElement>('[data-sb-version]')?.dataset.sbVersion)
+  const r = await page.request.get('/api/version')
+  expect(huella).toBe((await r.json()).version)
+})
