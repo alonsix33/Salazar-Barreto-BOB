@@ -346,3 +346,32 @@ test('un temblor hacia abajo al empezar no impide desplazar la lista hacia arrib
   await expect(hojas(page)).toHaveCount(1)
   expect(await hojas(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
 })
+
+test('compartir la constancia: si el navegador no deja ni compartir ni copiar, lo dice; si se cancela, no', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __modoShare: string }
+    w.__modoShare = 'negar'
+    Object.defineProperty(navigator, 'share', {
+      value: () =>
+        Promise.reject(new DOMException('x', w.__modoShare === 'cancelar' ? 'AbortError' : 'NotAllowedError')),
+      configurable: true,
+    })
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('denegado')) },
+      configurable: true,
+    })
+  })
+  await page.goto('/')
+  await page.getByRole('button', { name: /Ver mi constancia/ }).click()
+  await page.getByRole('button', { name: /Compartir constancia/ }).click()
+  await expect(page.getByText(/no deja compartir ni copiar/)).toBeVisible()
+
+  await page.goto('/')
+  await page.evaluate(() => {
+    ;(window as unknown as { __modoShare: string }).__modoShare = 'cancelar'
+  })
+  await page.getByRole('button', { name: /Ver mi constancia/ }).click()
+  await page.getByRole('button', { name: /Compartir constancia/ }).click()
+  await page.waitForTimeout(400)
+  await expect(page.getByText(/no deja compartir ni copiar/)).toHaveCount(0)
+})

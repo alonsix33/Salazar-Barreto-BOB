@@ -3902,6 +3902,10 @@ a.fila:hover {
 .copiable-fallo {
   margin-top: 6px;
 }
+.recibo-no-se-pudo {
+  margin: 0 4px;
+  text-align: center;
+}
 .copiable-boton {
   display: flex;
   align-items: center;

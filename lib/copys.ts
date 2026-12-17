@@ -272,6 +272,7 @@ export const COPYS = {
     medidor: (antes: string, ahora: string) => `Tu medidor pasó de ${antes} a ${ahora}.`,
     compartir: 'Compartir constancia',
     copiada: 'Constancia copiada',
+    noSePudoCompartir: 'Este navegador no deja compartir ni copiar. Haz una captura de pantalla de la constancia.',
     verGastos: (mes: string) => `Ver los gastos de ${mes}`,
     pagar: 'Pagar este mes',
     constancia: (d: { edificio: string; dpto: string; mes: string; monto: string; fecha: string; op: string | null }) =>

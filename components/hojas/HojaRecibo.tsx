@@ -29,6 +29,7 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
   const { abrir } = useHoja()
   const { data, isError } = usarMes(mes)
   const [copiada, setCopiada] = useState(false)
+  const [noSePudo, setNoSePudo] = useState(false)
   const titulo = T.cabecera(etiquetaMes(mes), dpto)
   const r = data?.resultado
 
@@ -57,16 +58,24 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
       fecha: fechaCorta(pago?.fecha),
       op: pago?.op ?? null,
     })
-    try {
-      if (navigator.share) {
+    if (navigator.share) {
+      try {
         await navigator.share({ text: texto })
         return
+      } catch (e) {
+        // Cerrar el panel de compartir sin elegir a nadie no es un error.
+        if (e instanceof DOMException && e.name === 'AbortError') return
+        // Cualquier otro fallo (el navegador lo niega): se intenta copiar.
       }
+    }
+    try {
       await navigator.clipboard.writeText(texto)
+      setNoSePudo(false)
       setCopiada(true)
       setTimeout(() => setCopiada(false), 2200)
     } catch {
-      // Cerrar el panel de compartir sin elegir a nadie no es un error.
+      // Ni compartir ni copiar: antes no pasaba nada y el botón parecía roto.
+      setNoSePudo(true)
     }
   }
 
@@ -118,6 +127,11 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
             </svg>
             <span aria-live="polite">{copiada ? T.copiada : T.compartir}</span>
           </button>
+        )}
+        {estado === 'al-dia' && noSePudo && (
+          <p className="tipo-contexto text-terra-texto recibo-no-se-pudo" role="status">
+            {T.noSePudoCompartir}
+          </p>
         )}
         {porPagar && (
           <button type="button" onClick={() => abrir('pagar', mes)} className="boton boton-noche">
