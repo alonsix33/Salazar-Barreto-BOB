@@ -928,12 +928,7 @@
   top: calc(var(--top) + 6px);
 }
 
-/* Mientras el dedo arrastra la hoja: sigue al dedo sin retraso. Se quita la
-   animación de entrada por si el dedo llega antes de que termine. */
-.hoja-arrastrando {
-  transition: none;
-  animation: none;
-}
+
 
 /* Al soltar sin cerrar, o al crecer el contenido: vuelve a su sitio con la
    misma curva con que entró. */
@@ -941,6 +936,15 @@
   transition:
     transform var(--duracion-hoja) var(--ease-hoja),
     opacity var(--duracion-hoja) var(--ease-hoja);
+}
+
+/* Mientras el dedo arrastra la hoja: sigue al dedo sin retraso. Más específica
+   que `.hoja-volviendo` y después de ella, para que gane aunque las dos estén
+   un instante puestas. (La animación de entrada no se anula con CSS: se
+   congela desde `Hoja.tsx`, porque anularla y soltarla la reiniciaba.) */
+.hoja.hoja-arrastrando,
+.velo.hoja-arrastrando {
+  transition: none;
 }
 
 .hoja-media {
@@ -3890,6 +3894,13 @@ a.fila:hover {
   font-size: 18px;
   overflow-wrap: anywhere;
   line-height: 1.15;
+  /* Un toque largo selecciona el número entero: es la salida si el
+     portapapeles se niega. */
+  -webkit-user-select: all;
+  user-select: all;
+}
+.copiable-fallo {
+  margin-top: 6px;
 }
 .copiable-boton {
   display: flex;

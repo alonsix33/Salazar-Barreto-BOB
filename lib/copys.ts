@@ -313,6 +313,7 @@ export const COPYS = {
     aNombreDe: (titular: string) => `A nombre de ${titular}.`,
     copiar: 'Copiar',
     copiado: 'Copiado',
+    noSeCopio: 'No se pudo copiar. Mantén presionado el número para copiarlo.',
     copiarEl: (que: string) => `Copiar ${que}`,
     yaTransferi: 'Ya transferí',
     avisa: 'Avísale al edificio',

@@ -136,6 +136,14 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   const tieneEntrada = useRef(false)
   /** Identifica la entrada de esta apertura, para no hacer `back()` sobre otra. */
   const idEntrada = useRef(0)
+  /**
+   * Cómo era el historial al abrir: largo y dirección. Un `router.refresh()`
+   * con la hoja abierta hace que Next reescriba la entrada **sin** las claves
+   * propias (su `replaceState` no las conserva), y entonces el id ya no está.
+   * Mismo largo y misma dirección siguen queriendo decir «esta es la entrada
+   * de la hoja»; un enlace tocado mientras baja la hace crecer o cambiar.
+   */
+  const alAbrir = useRef<{ largo: number; href: string } | null>(null)
   /** Lo que hay que hacer cuando la hoja ya cerró y el historial se asentó. */
   const despues = useRef<(() => void) | null>(null)
   /** Se pidió refrescar los datos con la hoja abierta: se repite al cerrar. */
@@ -173,6 +181,7 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
       } else {
         window.history.pushState(estado, '')
         tieneEntrada.current = true
+        alAbrir.current = { largo: window.history.length, href: window.location.href }
       }
       setDato(datoNuevo ?? null)
       fijarHoja(clave)
@@ -221,7 +230,13 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
       temporizador.current = setTimeout(() => {
         temporizador.current = null
         const actual = (window.history.state ?? null) as Record<string, unknown> | null
-        const sigueAqui = actual?.[MARCA_ID] === idEntrada.current
+        const marca = actual?.[MARCA_ID]
+        const sigueAqui =
+          marca === idEntrada.current ||
+          (marca === undefined &&
+            alAbrir.current !== null &&
+            window.history.length === alAbrir.current.largo &&
+            window.location.href === alAbrir.current.href)
         if (conRetroceso && tieneEntrada.current && sigueAqui) {
           tieneEntrada.current = false
           // El `popstate` de este `back()` llega a `alVolver`, que corre lo
@@ -247,7 +262,12 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
        * Sin esta guarda: un segundo toque en el velo o el asa mientras la hoja
        * todavía se ve bajando pedía un segundo cierre sobre uno en curso.
        */
-      if (cerrando) return
+      if (cerrando) {
+        // Ya se está cerrando (un cambio de ruta, otro toque): lo pedido para
+        // después no se pierde, corre al terminar ese cierre.
+        if (typeof luego === 'function') despues.current = luego
+        return
+      }
       if (hojaRef.current === null) {
         luego?.()
         return
@@ -306,11 +326,24 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   }, [ruta, cerrando, empezarCierre])
 
   useEffect(() => {
-    const alVolver = () => {
+    const alVolver = (ev: PopStateEvent) => {
       if (esperandoVuelta.current) {
         // Es el `back()` del propio cierre: la hoja ya se fue.
         esperandoVuelta.current = false
         correrDespues()
+        return
+      }
+      /**
+       * Se llegó con «atrás», desde OTRA página, a la entrada de una hoja que
+       * se cerró sin quitarla (se navegó mientras bajaba, la ruta cambió).
+       * Esa entrada es la misma página sin hoja: quedarse ahí sería un atrás
+       * que no hace nada visible. Se salta, y se sigue hasta la de verdad.
+       * (Si se llega desde la misma página, es un «adelante»: se respeta.)
+       */
+      const estado = (ev.state ?? null) as Record<string, unknown> | null
+      const vieja = estado?.[MARCA_ID] !== undefined && hojaRef.current === null
+      if (vieja && rutaAnterior.current !== window.location.pathname) {
+        window.history.back()
         return
       }
       // Un atrás o adelante del vecino. **Nunca reabre una hoja**: una entrada

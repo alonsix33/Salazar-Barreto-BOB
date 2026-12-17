@@ -34,14 +34,23 @@ type Cuenta = { banco: string; numero: string; cci: string; titular: string }
 
 function Copiable({ etiqueta, valor, queEs }: { etiqueta: string; valor: string; queEs: string }) {
   const [copiado, setCopiado] = useState(false)
+  /**
+   * El portapapeles puede negarse (un navegador dentro de otra app, permisos).
+   * Antes el botón no hacía nada y no decía nada: el vecino tocaba «Copiar» y
+   * pegaba lo que tuviera de antes en su banco. Ahora se le dice cómo copiarlo
+   * a mano, y el número se selecciona entero con un toque largo.
+   */
+  const [fallo, setFallo] = useState(false)
   const copiar = async () => {
     try {
       // Sin espacios: el campo de una app bancaria no siempre los acepta.
       await navigator.clipboard.writeText(valor.replace(/\s+/g, ''))
+      setFallo(false)
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
     } catch {
       setCopiado(false)
+      setFallo(true)
     }
   }
   return (
@@ -49,6 +58,11 @@ function Copiable({ etiqueta, valor, queEs }: { etiqueta: string; valor: string;
       <span className="min-w-0">
         <span className="tipo-contexto block text-gris">{etiqueta}</span>
         <span className="tipo-monto-destacado copiable-valor">{valor}</span>
+        {fallo && (
+          <span className="tipo-contexto block text-terra-texto copiable-fallo" role="status">
+            {COPYS.pagar.noSeCopio}
+          </span>
+        )}
       </span>
       <button
         type="button"

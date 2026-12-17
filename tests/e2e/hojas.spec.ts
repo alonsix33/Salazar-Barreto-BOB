@@ -217,12 +217,14 @@ test('cada hoja entra desde abajo una sola vez, también las que cargan datos', 
   for (const [destino, boton] of casos) {
     await page.goto(destino)
     await page.evaluate(() => {
-      const w = window as unknown as { __entradas: number }
-      w.__entradas = 0
+      const w = window as unknown as { __entradas: { elapsed: number; texto: string }[] }
+      w.__entradas = []
       document.addEventListener(
         'animationstart',
         (ev) => {
-          if (ev.animationName === 'hoja-sube') w.__entradas++
+          const a = ev as AnimationEvent
+          if (a.animationName !== 'hoja-sube' || !(a.target instanceof HTMLElement)) return
+          w.__entradas.push({ elapsed: a.elapsedTime, texto: a.target.innerText.slice(0, 30) })
         },
         true,
       )
@@ -230,7 +232,117 @@ test('cada hoja entra desde abajo una sola vez, también las que cargan datos', 
     await page.getByRole('button', { name: boton }).first().click()
     await expect(hojas(page)).toHaveCount(1)
     await page.waitForTimeout(900)
-    const entradas = await page.evaluate(() => (window as unknown as { __entradas: number }).__entradas)
-    expect(entradas, `${destino} ${boton}`).toBe(1)
+    const entradas = await page.evaluate(
+      () => (window as unknown as { __entradas: { elapsed: number; texto: string }[] }).__entradas,
+    )
+    // Solo cuentan las que arrancan desde abajo: una hoja que reemplaza a otra
+    // a mitad de la entrada la retoma donde iba (retraso negativo), y eso no se
+    // ve como una segunda subida.
+    const desdeAbajo = entradas.filter((e) => e.elapsed === 0)
+    expect(desdeAbajo.length, `${destino} ${boton}: ${JSON.stringify(entradas)}`).toBe(1)
   }
+})
+
+test('atrás con el teclado numérico abierto: se va con la hoja y no guarda nada', async ({ page }) => {
+  const escrituras: string[] = []
+  page.on('request', (r) => {
+    if (r.method() !== 'GET') escrituras.push(`${r.method()} ${new URL(r.url()).pathname}`)
+  })
+  await page.goto('/admin')
+  await page.getByRole('button', { name: /^Gastos fijos/ }).first().click()
+  await expect(hojas(page)).toHaveCount(1)
+  await page.locator('.fijo-fila-monto').nth(1).click()
+  await expect(page.locator('.numpad-panel')).toHaveCount(1)
+  escrituras.length = 0
+  await page.goBack()
+  // Antes el teclado se quedaba solo en pantalla, y su «Guardar» guardaba igual.
+  await expect(page.locator('.numpad-panel')).toHaveCount(0)
+  await expect(hojas(page)).toHaveCount(0)
+  expect(escrituras).toEqual([])
+})
+
+test('si el portapapeles se niega, «Copiar» lo dice y explica cómo copiar a mano', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: () => Promise.reject(new Error('denegado')) },
+      configurable: true,
+    })
+  })
+  await page.context().addCookies([{ name: 'sb_dpto', value: '501', domain: 'localhost', path: '/' }])
+  await page.goto('/')
+  await page.getByRole('button', { name: /Pagar mi cuota/ }).click()
+  await expect(hojas(page)).toHaveCount(1)
+  await page.getByRole('button', { name: /^Copiar/ }).first().click()
+  await expect(page.getByText(/No se pudo copiar\. Mantén presionado/)).toBeVisible()
+})
+
+test('soltar la hoja sin cerrarla no repite la entrada desde abajo', async ({ page }) => {
+  await abrirAjustes(page)
+  await page.evaluate(() => {
+    const w = window as unknown as { __reentradas: number }
+    w.__reentradas = 0
+    document.addEventListener(
+      'animationstart',
+      (ev) => {
+        const n = (ev as AnimationEvent).animationName
+        if (n === 'hoja-sube' || n === 'velo-entra') w.__reentradas++
+      },
+      true,
+    )
+  })
+  const asa = (await page.locator('.asa-contenedor').boundingBox())!
+  await deslizar(page, asa.x + asa.width / 2, asa.y + 20, asa.y + 60, 20, 30)
+  await page.waitForTimeout(800)
+  // El defecto: al soltar, la hoja bajaba al fondo y volvía a subir, y el velo
+  // parpadeaba. Ninguna de las dos animaciones de entrada debe volver.
+  const reentradas = await page.evaluate(() => (window as unknown as { __reentradas: number }).__reentradas)
+  expect(reentradas).toBe(0)
+  await expect(hojas(page)).toHaveCount(1)
+})
+
+test('tras avisar un pago (los datos se refrescan con la hoja abierta), atrás va a la página anterior a la primera', async ({ page }) => {
+  await page.context().addCookies([{ name: 'sb_dpto', value: '501', domain: 'localhost', path: '/' }])
+  await page.goto('/edificio')
+  await page.goto('/')
+  await page.getByRole('button', { name: /Pagar mi cuota/ }).click()
+  await page.getByRole('button', { name: /Ya transferí/ }).click()
+  await page.getByRole('button', { name: /Avisar que ya pagué/ }).click()
+  await expect(page.getByRole('button', { name: 'Entendido' })).toBeVisible()
+  // Que el refresco del servidor vuelva con la hoja abierta: ese refresco
+  // borraba la marca de la hoja y el cierre dejaba un atrás que no hacía nada.
+  await page.waitForTimeout(1500)
+  await page.getByRole('button', { name: 'Entendido' }).click()
+  await expect(hojas(page)).toHaveCount(0)
+  await page.waitForTimeout(500)
+  await page.goBack()
+  await expect(page).toHaveURL(/\/edificio$/)
+})
+
+test('un temblor hacia abajo al empezar no impide desplazar la lista hacia arriba', async ({ page }) => {
+  // «¿Por qué este monto?» es larga: hay de verdad qué desplazar.
+  await page.context().addCookies([{ name: 'sb_dpto', value: '501', domain: 'localhost', path: '/' }])
+  await page.goto('/')
+  await page.getByRole('button', { name: /¿Por qué este monto\?/ }).click()
+  await expect(hojas(page)).toHaveCount(1)
+  await quieta(page)
+  expect(await hojas(page).evaluate((el) => el.scrollHeight - el.clientHeight), 'la hoja tiene que desbordar').toBeGreaterThan(300)
+  const caja = (await hojas(page).boundingBox())!
+  const cdp = await page.context().newCDPSession(page)
+  const x = caja.x + 100
+  const y = caja.y + 500
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] })
+  // Primero 16 px hacia abajo (la hoja empieza a bajar)…
+  for (let i = 1; i <= 4; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + i * 4 }] })
+    await page.waitForTimeout(16)
+  }
+  // …y luego el dedo sube 300 px: la hoja vuelve y la lista se desplaza.
+  for (let i = 1; i <= 15; i++) {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y + 16 - i * 20 }] })
+    await page.waitForTimeout(16)
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+  await page.waitForTimeout(500)
+  await expect(hojas(page)).toHaveCount(1)
+  expect(await hojas(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(100)
 })
