@@ -70,7 +70,9 @@ export function HojaAdminDatos({
   }
 
   if (modo === 'export') return <HojaExport anios={data.anios} />
-  if (modo === 'pagos') return <HojaPagosPasados publicados={data.publicados} />
+  // La llave cambia cuando se publica un mes: el mes que abre por defecto se
+  // vuelve a elegir con la lista nueva, no con la que había antes del refresco.
+  if (modo === 'pagos') return <HojaPagosPasados key={data.publicados[0]?.mes ?? 'ninguno'} publicados={data.publicados} />
   if (modo === 'gastos-fijos') {
     return <HojaGastosFijos gastosFijos={data.gastosFijos} vigenteDesde={data.mesACerrar} />
   }

@@ -10,6 +10,7 @@
 
 import { almanaque } from './almanaque'
 import { huellaAvisos } from './avisos'
+import type { DptoId } from '@/lib/calculo/tipos'
 
 /** FNV-1a de 32 bits: suficiente para notar un cambio, no es criptografía. */
 function fnv(texto: string): string {
@@ -21,7 +22,20 @@ function fnv(texto: string): string {
   return (h >>> 0).toString(36)
 }
 
-export async function versionDeLosDatos(): Promise<string> {
-  const [foto, avisos] = await Promise.all([almanaque(), huellaAvisos()])
+export async function versionDeLosDatos(dpto: DptoId | null): Promise<string> {
+  const [foto, avisos] = await Promise.all([almanaque(), huellaAvisos(dpto)])
   return `${fnv(JSON.stringify(foto.crudos))}.${fnv(avisos)}`
+}
+
+/**
+ * La misma huella, sin poder tumbar la página: la escribe el layout en cada
+ * pantalla, y si la base no responde la pantalla tiene su propio manejo de
+ * error; la huella simplemente no va.
+ */
+export async function versionParaLaPagina(dpto: DptoId | null): Promise<string | null> {
+  try {
+    return await versionDeLosDatos(dpto)
+  } catch {
+    return null
+  }
 }

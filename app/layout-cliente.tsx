@@ -2,13 +2,11 @@
 
 import type { ReactNode } from 'react'
 import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
-import { avisarRefresco, EVENTO_REFRESCADO } from '@/lib/refresco'
 import { useEffect, useState } from 'react'
-import { ProveedorHojas } from '@/components/hojas/Hojas'
+import { ProveedorHojas, useHoja } from '@/components/hojas/Hojas'
 import { ProveedorNumpad } from '@/components/Numpad'
 import { ProveedorContexto, useContexto } from '@/components/hojas/Contexto'
-import { consultaHistorial, consultaMes } from '@/lib/consultas'
+import { consultaHistorial, consultaMes, esDesdeCache } from '@/lib/consultas'
 import { ProveedorAnuncio } from '@/components/Anuncio'
 import { useBloqueoDeOrientacion } from '@/lib/orientacion'
 
@@ -34,7 +32,13 @@ function useEntradaUnaVez() {
 const PLAZO_PRIMERA_ENTRADA_MS = 1000
 
 /** Como mucho una comprobación de versión cada tanto, aunque se entre y salga seguido. */
-const ENTRE_COMPROBACIONES_MS = 15_000
+const ENTRE_COMPROBACIONES_MS = 5_000
+
+/** La huella con que el servidor dibujó lo que se está viendo (la escribe el layout). */
+function huellaMostrada(): string | null {
+  const v = document.querySelector<HTMLElement>('[data-sb-version]')?.dataset.sbVersion
+  return v ? v : null
+}
 
 /**
  * **Las pantallas se renuevan solo cuando hay datos nuevos.**
@@ -42,62 +46,61 @@ const ENTRE_COMPROBACIONES_MS = 15_000
  * Lo precargado no caduca por tiempo (`staleTimes` en next.config.ts): pasados
  * cinco minutos, cada pestaña volvía a esperar al servidor, justo cuando el
  * vecino reabre la app desde segundo plano. A cambio, al **volver a la app**
- * se pide una huella de unos cientos de bytes (`/api/version`) y, si cambió
- * —un mes publicado, un pago confirmado, un aviso—, recién ahí se refrescan
- * las pantallas y las hojas.
+ * —y cuando el service worker recibe un aviso push— se pide la huella de los
+ * datos de ahora (`/api/version`, unos cientos de bytes) y se compara con **la
+ * huella con que se dibujó la pantalla**, que el layout escribe en ella. Si no
+ * coinciden, recién ahí se refrescan las pantallas y las hojas.
  *
- * No hay consultas periódicas: nada corre mientras la app está en segundo
- * plano, y con la app abierta solo se comprueba al volver a ella. Las acciones
- * propias ya refrescan solas; tras ellas se toma la huella nueva sin refrescar
- * de nuevo.
+ * Comparar contra la pantalla y no contra «la última huella que vi» es lo que
+ * cubre dos casos que no se veían: una pantalla vieja servida por el service
+ * worker (la red tardó más de 3 s) trae una huella vieja y se renueva en cuanto
+ * hay red; y un cambio de otro vecino justo después de una acción propia no se
+ * pierde. Nada corre en segundo plano ni cada tanto.
  */
 function DatosAlDia() {
-  const router = useRouter()
   const cola = useQueryClient()
+  // Por el proveedor de hojas: si una hoja se cierra mientras el refresco está
+  // en vuelo, el atrás del cierre lo descartaría; `refrescar` lo repite al cerrar.
+  const { refrescar } = useHoja()
   useEffect(() => {
-    let conocida: string | null = null
     let ultima = 0
     let pidiendo = false
-    const leer = async (): Promise<string | null> => {
-      try {
-        const r = await fetch('/api/version', { cache: 'no-store' })
-        if (!r.ok) return null
-        // `json()` es `any`: se estrecha a mano y se comprueba el tipo abajo.
-        const cuerpo = (await r.json()) as { version?: unknown }
-        return typeof cuerpo.version === 'string' ? cuerpo.version : null
-      } catch {
-        return null
-      }
-    }
+    /** Para no refrescar dos veces por la misma huella si el servidor tarda en reflejarla. */
+    let refrescadoPor: string | null = null
     const comprobar = async () => {
       if (document.visibilityState !== 'visible' || pidiendo) return
       const ahora = Date.now()
       if (ahora - ultima < ENTRE_COMPROBACIONES_MS) return
       ultima = ahora
       pidiendo = true
-      const version = await leer()
-      pidiendo = false
-      if (!version) return
-      if (conocida !== null && version !== conocida) {
-        void cola.invalidateQueries()
-        router.refresh()
-        avisarRefresco()
+      try {
+        const r = await fetch('/api/version', { cache: 'no-store' })
+        // Una respuesta que el service worker sacó de su copia no dice nada de ahora.
+        if (!r.ok || r.headers.has('x-sb-desde-cache')) return
+        // `json()` es `any`: se estrecha a mano y se comprueba el tipo abajo.
+        const cuerpo = (await r.json()) as { version?: unknown }
+        const actual = typeof cuerpo.version === 'string' ? cuerpo.version : null
+        const mostrada = huellaMostrada()
+        if (!actual || !mostrada || actual === mostrada || actual === refrescadoPor) return
+        refrescadoPor = actual
+        refrescar()
+      } catch {
+        // Sin red: se vuelve a intentar al volver a la app.
+      } finally {
+        pidiendo = false
       }
-      conocida = version
     }
-    // Tras una acción propia (que ya refrescó), solo se apunta la huella nueva.
-    const trasRefrescar = () => {
-      setTimeout(async () => {
-        const v = await leer()
-        if (v) conocida = v
-      }, 1500)
-    }
-    // El service worker avisa cuando llega un aviso push con la app abierta.
     const alMensaje = (ev: MessageEvent) => {
-      // `data` es `any`: se mira una sola clave y se compara con un literal.
+      // `data` es `any`: se mira una sola clave y se compara con literales.
       const tipo = (ev.data as { tipo?: unknown } | null)?.tipo
       if (tipo === 'sb:datos-nuevos') {
+        // Llegó un aviso push con la app abierta.
         ultima = 0
+        void comprobar()
+      } else if (tipo === 'desde-red') {
+        // Volvió la red: lo que se guardó a partir de la copia del worker se
+        // pide de nuevo, y se mira si la pantalla quedó vieja.
+        void cola.invalidateQueries({ predicate: (q) => esDesdeCache(q.state.data) })
         void comprobar()
       }
     }
@@ -105,14 +108,12 @@ function DatosAlDia() {
     navigator.serviceWorker?.addEventListener('message', alMensaje)
     document.addEventListener('visibilitychange', comprobar)
     window.addEventListener('pageshow', comprobar)
-    window.addEventListener(EVENTO_REFRESCADO, trasRefrescar)
     return () => {
       document.removeEventListener('visibilitychange', comprobar)
       window.removeEventListener('pageshow', comprobar)
-      window.removeEventListener(EVENTO_REFRESCADO, trasRefrescar)
       navigator.serviceWorker?.removeEventListener('message', alMensaje)
     }
-  }, [router, cola])
+  }, [refrescar, cola])
   return null
 }
 
@@ -149,8 +150,10 @@ export function ProveedoresCliente({ children }: { children: ReactNode }) {
              * Con 60 s, abrir una hoja otra vez a los dos minutos volvía a
              * decir «Cargando…» por datos que no habían cambiado.
              */
-            staleTime: Infinity,
-            gcTime: 60 * 60 * 1000,
+            // Lo que vino de la copia del service worker (sin red o con la red
+            // lenta) no se da por bueno: se pide de nuevo en cuanto se pueda.
+            staleTime: (consulta) => (esDesdeCache(consulta.state.data) ? 0 : Infinity),
+            gcTime: 24 * 60 * 60 * 1000,
             refetchOnWindowFocus: false,
             retry: 1,
           },
@@ -161,11 +164,11 @@ export function ProveedoresCliente({ children }: { children: ReactNode }) {
   useEntradaUnaVez()
   return (
     <QueryClientProvider client={cliente}>
-      <DatosAlDia />
       <ProveedorAnuncio>
         <ProveedorContexto>
           <PrecargaHojas />
           <ProveedorHojas>
+            <DatosAlDia />
             <ProveedorNumpad>{children}</ProveedorNumpad>
           </ProveedorHojas>
         </ProveedorContexto>

@@ -398,6 +398,10 @@ self.addEventListener('fetch', (ev) => {
     // estado viejo al asistente sin que el administrador lo note.
     if (
       url.pathname.startsWith('/api/admin/') ||
+      // La huella de «¿hay datos nuevos?»: una copia guardada no dice nada de
+      // ahora, y con el plazo de 3 s sacaba el aviso de «sin conexión» con la
+      // red bien cuando la función tardaba en arrancar.
+      url.pathname === '/api/version' ||
       url.pathname.startsWith('/api/pruebas/') ||
       url.pathname.endsWith('/borrador') ||
       url.pathname.startsWith('/api/export/')

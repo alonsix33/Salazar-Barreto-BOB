@@ -32,4 +32,10 @@ describe('sw.js no retiene respuestas para guardarlas', () => {
     // Estáticos, API (dos ramas) y pantallas.
     expect(conWaitUntil.length).toBeGreaterThanOrEqual(4)
   })
+
+  it('la huella de versión no pasa por el worker (ni copia ni plazo de 3 s)', () => {
+    // Dentro del bloque que devuelve sin `respondWith`, junto a lo de admin.
+    const bloque = fetchHandler.match(/if \(\s*url\.pathname\.startsWith\('\/api\/admin\/'\)[\s\S]*?\)\s*return/)
+    expect(bloque?.[0]).toMatch(/url\.pathname === '\/api\/version'/)
+  })
 })

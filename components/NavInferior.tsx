@@ -49,7 +49,7 @@ export function NavInferior() {
   // Si la navegación no llega (sin señal), la marca no se queda mintiendo.
   useEffect(() => {
     if (!yendo) return
-    const t = setTimeout(() => setYendo(null), 5000)
+    const t = setTimeout(() => setYendo(null), 10_000)
     return () => clearTimeout(t)
   }, [yendo])
 
@@ -65,6 +65,8 @@ export function NavInferior() {
   useEffect(() => {
     const precargar = () => {
       for (const d of DESTINOS) if (d.href !== ruta) router.prefetch(d.href)
+      // La campana: un refresco también la vaciaba, y tocarla esperaba al servidor.
+      if (ruta !== '/avisos') router.prefetch('/avisos')
     }
     precargar()
     /**

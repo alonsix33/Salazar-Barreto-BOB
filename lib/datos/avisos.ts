@@ -100,9 +100,11 @@ export async function sinLeer(dpto: DptoId): Promise<number> {
  * Una huella corta de los avisos: cambia si llega uno nuevo o si alguien marca
  * leídos. La usa la comprobación de «¿hay datos nuevos?» del teléfono.
  */
-export async function huellaAvisos(): Promise<string> {
+export async function huellaAvisos(dpto: DptoId | null): Promise<string> {
   const c = await conjunto()
-  const leidos = Object.values(c.leidosPorDpto).reduce((t, n) => t + n, 0)
+  // Solo lo que ve este departamento: que otro vecino lea un aviso no le
+  // cambia nada en pantalla, y no debe hacer refrescar los siete teléfonos.
+  const leidos = dpto ? (c.leidosPorDpto[dpto] ?? 0) : 0
   return `${c.total}.${leidos}.${c.avisos[0]?.id ?? '-'}`
 }
 

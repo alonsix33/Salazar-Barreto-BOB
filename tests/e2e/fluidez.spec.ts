@@ -29,7 +29,7 @@ test('tras renovarse los datos, ir a Inicio sigue sin esperar: la barra vuelve a
   await expect(page.getByText('Tus pagos')).toBeVisible()
   const r = await page.request.post('/api/pagos/aviso', { data: { mes: '2026-06', dpto: '501' } })
   expect(r.ok(), await r.text()).toBeTruthy()
-  await page.waitForTimeout(15_500)
+  await page.waitForTimeout(5_500)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   // El refresco por datos nuevos y la precarga que lo sigue cuando termina.
   await expect(page.getByText(/En verificación/).first()).toBeVisible({ timeout: 8000 })
@@ -78,6 +78,21 @@ test('la pestaña tocada se marca activa al instante, aunque la pantalla tarde',
   await page.unrouteAll({ behavior: 'ignoreErrors' })
 })
 
+test('el mes tocado se marca al instante, aunque la pantalla tarde', async ({ page }) => {
+  await page.route(/_rsc=/, async (ruta) => {
+    await new Promise((ok) => setTimeout(ok, 2500))
+    await ruta.continue().catch(() => undefined)
+  })
+  await page.goto('/edificio')
+  await expect(page.getByText('Quién ya pagó')).toBeVisible()
+  const otro = page.locator('[role="tab"][data-activo="no"]').first()
+  const href = await otro.getAttribute('href')
+  await otro.click()
+  await expect(page.locator(`[role="tab"][href="${href}"]`)).toHaveAttribute('data-activo', 'si', { timeout: 300 })
+  await expect(page.locator('[role="tab"][data-activo="si"]')).toHaveCount(1)
+  await page.unrouteAll({ behavior: 'ignoreErrors' })
+})
+
 test.describe('hojas', () => {
   // Sin service worker: sus pedidos no pasan por `page.route`, y la API lenta
   // de esta prueba no se notaría.
@@ -118,8 +133,8 @@ test('con datos nuevos, al volver a la app la pantalla se renueva sola', async (
   const despues = await (await page.request.get('/api/version')).json()
   expect(despues.version).not.toBe(antes.version)
 
-  // La comprobación al volver tiene un mínimo de 15 s entre una y otra.
-  await page.waitForTimeout(15_500)
+  // La comprobación al volver tiene un mínimo de 5 s entre una y otra.
+  await page.waitForTimeout(5_500)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await expect(page.getByText('En verificación').first()).toBeVisible({ timeout: 8000 })
 })
@@ -127,7 +142,7 @@ test('con datos nuevos, al volver a la app la pantalla se renueva sola', async (
 test('sin datos nuevos, volver a la app no refresca nada', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Tu cuota de').first()).toBeVisible()
-  await page.waitForTimeout(15_500)
+  await page.waitForTimeout(5_500)
   const vistas = vigilarRsc(page)
   await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
   await page.waitForTimeout(1500)

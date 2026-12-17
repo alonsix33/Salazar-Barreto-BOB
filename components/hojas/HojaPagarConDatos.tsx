@@ -19,6 +19,7 @@ export function HojaPagarConDatos({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
       pago: Pago | null
       cuenta: { banco: string; numero: string; cci: string; titular: string }
       balance: number
+      _desdeCache?: true
     }> => {
       const [mesR, cuentaR, balanceR] = await Promise.all([
         fetch(`/api/meses/${mes}`),
@@ -27,7 +28,11 @@ export function HojaPagarConDatos({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
       ])
       if (!mesR.ok || !cuentaR.ok || !balanceR.ok) throw new Error('No se pudo cargar')
       const [m, c, b] = await Promise.all([mesR.json(), cuentaR.json(), balanceR.json()])
-      return { resultado: m.resultado, pago: m.pagos?.[dpto] ?? null, cuenta: c.cuenta, balance: b.balance }
+      const datos = { resultado: m.resultado, pago: m.pagos?.[dpto] ?? null, cuenta: c.cuenta, balance: b.balance }
+      // Si alguna vino de la copia del service worker, el monto a transferir
+      // puede ser viejo: se marca para pedirlo de nuevo en cuanto haya red.
+      const desdeCache = [mesR, cuentaR, balanceR].some((r) => r.headers.has('x-sb-desde-cache'))
+      return desdeCache ? { ...datos, _desdeCache: true as const } : datos
     },
   })
 

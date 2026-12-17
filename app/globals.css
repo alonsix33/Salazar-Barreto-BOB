@@ -4183,11 +4183,13 @@ html[data-ya-entro] .siete-barra {
 }
 
 /* ── Cargando ────────────────────────────────────────────────────────── */
-/* Invisible los primeros 150 ms: si la pantalla llega antes —lo normal con la
-   precarga—, el esqueleto no llega a parpadear. Un destello de gris que dura
-   un instante se siente más lento que no ver nada. */
+/* Entra con un fundido corto, sin esperar. Se probó dejarlo invisible los
+   primeros 150 ms y era peor: con la precarga, lo que ya está precargado no
+   pasa por el esqueleto, y lo que no lo está monta el esqueleto recién cuando
+   llega la respuesta, así que la espera solo ponía un instante en blanco entre
+   la pantalla de antes y el gris (lo midió el verificador de fluidez). */
 .esqueleto-pantalla {
-  animation: esqueleto-aparece 160ms var(--ease-entrada) 150ms backwards;
+  animation: esqueleto-aparece 120ms var(--ease-entrada) backwards;
 }
 @keyframes esqueleto-aparece {
   from {

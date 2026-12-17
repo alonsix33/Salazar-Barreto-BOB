@@ -1,4 +1,5 @@
 import { versionDeLosDatos } from '@/lib/datos/version'
+import { dptoElegido } from '@/lib/sesion'
 import { responder } from '@/lib/servicios/ruta'
 
 /**
@@ -8,5 +9,5 @@ import { responder } from '@/lib/servicios/ruta'
  * de los siete, solo si cambió algo. Ver `lib/datos/version.ts`.
  */
 export async function GET() {
-  return responder(async () => ({ version: await versionDeLosDatos() }))
+  return responder(async () => ({ version: await versionDeLosDatos(await dptoElegido()) }))
 }

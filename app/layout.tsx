@@ -10,6 +10,7 @@ import { AvisoVersion } from '@/components/AvisoVersion'
 import { SinConexion } from '@/components/SinConexion'
 import { AvisoVertical } from '@/components/AvisoVertical'
 import { dptoElegido } from '@/lib/sesion'
+import { versionParaLaPagina } from '@/lib/datos/version'
 import { COLOR_TEMA } from '@/lib/tema'
 import './globals.css'
 
@@ -97,9 +98,15 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const dpto = await dptoElegido()
+  const version = await versionParaLaPagina(dpto)
   return (
     <html lang="es-PE" className={`${geist.variable} ${instrumentSerif.variable}`}>
       <body>
+        {/* La huella de los datos con que se dibujó esta pantalla. El teléfono
+            la compara con la de ahora (DatosAlDia, layout-cliente.tsx): una
+            pantalla vieja —guardada por el service worker, o dibujada antes de
+            un cambio— trae una huella vieja y se renueva sola. */}
+        <span hidden data-sb-version={version ?? ''} />
         <AvisoVertical />
         <ProveedoresCliente>
           <Marco>

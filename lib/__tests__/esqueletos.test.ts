@@ -47,9 +47,11 @@ describe('un esqueleto por pantalla', () => {
     }
   })
 
-  it('el esqueleto no aparece antes de 150 ms', () => {
+  it('el esqueleto aparece de inmediato, sin retraso', () => {
     const css = fs.readFileSync(path.join(RAIZ, 'app/globals.css'), 'utf8')
-    expect(css).toMatch(/\.esqueleto-pantalla\s*\{[^}]*animation:[^;]*150ms[^;]*backwards/)
+    // Sin retraso: un retraso deja la pantalla en blanco justo cuando más se nota.
+    expect(css).toMatch(/\.esqueleto-pantalla\s*\{[^}]*animation:\s*esqueleto-aparece\s+120ms[^;]*backwards/)
+    expect(css).not.toMatch(/esqueleto-aparece[^;]*\d+ms[^;]*\d+ms/)
     expect(ESQUELETO).toContain('esqueleto-pantalla')
   })
 })
