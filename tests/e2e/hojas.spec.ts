@@ -375,3 +375,32 @@ test('compartir la constancia: si el navegador no deja ni compartir ni copiar, l
   await page.waitForTimeout(400)
   await expect(page.getByText(/no deja compartir ni copiar/)).toHaveCount(0)
 })
+
+test('reabrir una hoja del mismo tipo mientras la anterior baja: entra desde abajo y sin restos del arrastre', async ({ page }) => {
+  await page.goto('/mis-pagos')
+  const filas = page.locator('.fila.fila-toque')
+  await filas.first().click()
+  await expect(hojas(page)).toHaveCount(1)
+  await quieta(page)
+  // Cerrarla arrastrando deja `--hoja-desde` en la hoja que se va.
+  const asa = (await page.locator('.asa-contenedor').boundingBox())!
+  await deslizar(page, asa.x + asa.width / 2, asa.y + asa.height / 2, asa.y + 320)
+  await page.evaluate(() => {
+    const w = window as unknown as { __entradas: number }
+    w.__entradas = 0
+    document.addEventListener(
+      'animationstart',
+      (ev) => {
+        if ((ev as AnimationEvent).animationName === 'hoja-sube') w.__entradas++
+      },
+      true,
+    )
+  })
+  // Mientras baja, otro mes (`force`: el velo deja pasar toques al cerrar).
+  await filas.nth(1).click({ force: true })
+  await expect(hojas(page)).toHaveCount(1)
+  await page.waitForTimeout(700)
+  expect(await page.evaluate(() => (window as unknown as { __entradas: number }).__entradas)).toBe(1)
+  const restos = await hojas(page).evaluate((el) => (el as HTMLElement).style.getPropertyValue('--hoja-desde'))
+  expect(restos).toBe('')
+})

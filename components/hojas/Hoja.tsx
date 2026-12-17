@@ -219,6 +219,7 @@ export function Hoja({
     let prevenido = false
     let yManual = 0
     let scrollManual = 0
+    let ratonAbajo = false
     /** El dedo que empezó el gesto: un segundo dedo no lo mueve ni lo suelta. */
     let dedo: number | null = null
     const delDedo = (lista: TouchList): Touch | null => {
@@ -308,7 +309,15 @@ export function Hoja({
           return
         }
         if (Math.abs(dx) > Math.abs(dy)) {
-          modo = 'desplazar'
+          // Si ya se canceló un movimiento, el nativo no arrancará: el
+          // contenido se desplaza a mano (en vertical, que es lo que hay).
+          if (prevenido && desplazable) {
+            modo = 'manual'
+            yManual = t.clientY
+            scrollManual = desplazable.scrollTop
+          } else {
+            modo = 'desplazar'
+          }
           return
         }
         if (desdeAsa || (dy > 0 && arriba)) {
@@ -360,6 +369,7 @@ export function Hoja({
     // Si el sistema interrumpe el gesto (una llamada, el centro de control), la
     // hoja vuelve a su sitio: cerrar por una interrupción sería cerrar sin querer.
     const alCancelar = () => {
+      ratonAbajo = false
       if (modo === 'arrastre') devolver()
       modo = 'indeciso'
     }
@@ -412,23 +422,29 @@ export function Hoja({
       asa.setPointerCapture(ev.pointerId)
       y0 = ev.clientY
       x0 = ev.clientX
-      modo = 'arrastre'
+      // No se toma la hoja hasta que el ratón se mueva: un clic durante la
+      // entrada la congelaba a mitad de camino y ya no contaba como clic.
+      modo = 'indeciso'
+      ratonAbajo = true
       desplazado = 0
-      base = tomar()
       muestras = [{ y: ev.clientY, t: ev.timeStamp }]
     }
     const alMoverRaton = (ev: PointerEvent) => {
-      if (ev.pointerType !== 'mouse' || modo !== 'arrastre' || cerrandoRef.current) return
+      if (ev.pointerType !== 'mouse' || !ratonAbajo || cerrandoRef.current) return
+      if (modo === 'indeciso') {
+        if (Math.abs(ev.clientY - y0) < 3) return
+        modo = 'arrastre'
+        base = tomar()
+        y0 = ev.clientY
+      }
       mover(ev.clientY, ev.timeStamp)
     }
     const alSoltarRaton = (ev: PointerEvent) => {
       if (ev.pointerType !== 'mouse') return
+      ratonAbajo = false
       // Un clic sin mover es «tocar el asa»: lo resuelve su `onClick`.
-      if (modo === 'arrastre' && Math.abs(desplazado - base) < 3) {
+      if (modo !== 'arrastre') {
         modo = 'indeciso'
-        el.classList.remove('hoja-arrastrando')
-        velo.current?.classList.remove('hoja-arrastrando')
-        el.style.transform = ''
         return
       }
       terminar()

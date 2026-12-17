@@ -1,6 +1,7 @@
 'use client'
 
-import { useHoja } from './Hojas'
+import { Fragment } from 'react'
+import { useHoja, type ClaveHoja } from './Hojas'
 import { HojaAvisoOk } from './HojaAvisoOk'
 import { HojaBob } from './HojaBob'
 import { HojaCalculo } from './HojaCalculo'
@@ -22,11 +23,20 @@ import { useContexto } from './Contexto'
  * servidor en ese momento y no en cada carga de pantalla.
  */
 export function Hojas() {
-  const { hoja, dato } = useHoja()
+  const { hoja, dato, apertura } = useHoja()
   // El mes que la hoja pidió (el recibo de octubre) manda sobre el de la pantalla.
   const mesPedido = dato && esMesId(dato) ? dato : null
   const { mes, dpto } = useContexto()
   if (!hoja) return null
+  /**
+   * Una llave por apertura: reabrir una hoja del mismo tipo mientras la
+   * anterior todavía baja (cerrar junio y tocar mayo enseguida) reutilizaba la
+   * misma instancia —sin entrada desde abajo y con los estilos del arrastre
+   * anterior pegados—. Con la llave, cada apertura monta una hoja nueva.
+   */
+  return <Fragment key={apertura}>{elegir(hoja)}</Fragment>
+
+  function elegir(hoja: ClaveHoja) {
   switch (hoja) {
     case 'bob':
       // Bob no necesita departamento —responde de los totales del edificio
@@ -64,5 +74,6 @@ export function Hojas() {
       return <HojaAdminDatos modo="gastos-fijos" />
     default:
       return null
+  }
   }
 }

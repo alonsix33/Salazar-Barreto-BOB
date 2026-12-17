@@ -73,6 +73,8 @@ interface Contexto {
    * la segunda crece suave desde el alto de la primera.
    */
   recuerdo: { current: { inicio: number | null; alto: number } }
+  /** Cambia en cada `abrir()`: es la llave de la hoja montada. */
+  apertura: number
 }
 
 const ContextoHoja = createContext<Contexto | null>(null)
@@ -107,6 +109,7 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   const [hoja, setHoja] = useState<ClaveHoja | null>(null)
   const [cerrando, setCerrando] = useState(false)
   const [dato, setDato] = useState<string | null>(null)
+  const [apertura, setApertura] = useState(0)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   /**
    * Espejo síncrono de `hoja`, para leerlo sin pasar por la forma funcional
@@ -184,6 +187,7 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
         alAbrir.current = { largo: window.history.length, href: window.location.href }
       }
       setDato(datoNuevo ?? null)
+      setApertura((n) => n + 1)
       fijarHoja(clave)
     },
     [cancelarTemporizador, fijarHoja],
@@ -374,8 +378,8 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   }, [hoja, cerrando, cerrar])
 
   const valor = useMemo(
-    () => ({ hoja, cerrando, dato, abrir, cerrar, refrescar, navegar, soltar, recuerdo }),
-    [hoja, cerrando, dato, abrir, cerrar, refrescar, navegar, soltar],
+    () => ({ hoja, cerrando, dato, abrir, cerrar, refrescar, navegar, soltar, recuerdo, apertura }),
+    [hoja, cerrando, dato, abrir, cerrar, refrescar, navegar, soltar, apertura],
   )
   return <ContextoHoja.Provider value={valor}>{children}</ContextoHoja.Provider>
 }
