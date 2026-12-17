@@ -244,9 +244,24 @@ function Admin() {
         </div>
         <TituloSeccion />
         <div className="tarjeta esq-tarjeta">
-          <Grafico barras={7} />
-          <B c="esqueleto-linea esq-separada" />
-          <B c="esqueleto-linea esq-separada" />
+          {/* La tira de los siete pagos, delgada como la de verdad. */}
+          <B c="esq-tira" />
+          <span className="fila esqueleto-fila-nueva">
+            <B c="esq-numero" />
+            <span className="esq-textos">
+              <B c="esqueleto-linea" />
+              <B c="esq-linea-detalle" />
+            </span>
+            <B c="esq-pildora" />
+          </span>
+          <span className="fila esqueleto-fila-nueva">
+            <B c="esq-numero" />
+            <span className="esq-textos">
+              <B c="esqueleto-linea" />
+              <B c="esq-linea-detalle" />
+            </span>
+            <B c="esq-pildora" />
+          </span>
         </div>
         <TituloSeccion />
         <Filas n={4} icono />

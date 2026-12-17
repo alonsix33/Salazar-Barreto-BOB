@@ -4292,6 +4292,11 @@ html[data-ya-entro] .siete-barra {
 .esq-barra:nth-child(4n) {
   height: 55%;
 }
+.esq-tira {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pildora);
+}
 /* Sobre la tarjeta noche, el gris no se ve: el bloque toma el tono claro. */
 .esqueleto-bloque.esq-sobre-noche {
   background: var(--color-sobre-noche-boton);
