@@ -55,3 +55,15 @@ describe('un esqueleto por pantalla', () => {
     expect(ESQUELETO).toContain('esqueleto-pantalla')
   })
 })
+
+describe('el layout raíz no retiene el primer byte', () => {
+  it('no espera a la base antes de dibujar (la huella va en su propio Suspense)', () => {
+    const layout = fs.readFileSync(path.join(RAIZ, 'app/layout.tsx'), 'utf8')
+    const raiz = layout.slice(layout.indexOf('export default async function RootLayout'))
+    // Lo único que puede esperar el layout es la cookie: el esqueleto de
+    // `loading.tsx` no sale hasta que el layout termina.
+    const esperas = raiz.match(/await\s+[\w.]+\(/g) ?? []
+    expect(esperas).toEqual(['await dptoElegido('])
+    expect(raiz).toMatch(/<Suspense[^>]*>\s*<HuellaDeLaPagina/)
+  })
+})

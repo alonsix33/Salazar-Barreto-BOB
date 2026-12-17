@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { Suspense } from 'react'
 import { Geist, Instrument_Serif } from 'next/font/google'
 import { COPYS } from '@/lib/copys'
 import { Marco } from '@/components/Marco'
@@ -96,17 +97,26 @@ export const viewport: Viewport = {
   themeColor: COLOR_TEMA,
 }
 
+async function HuellaDeLaPagina({ dpto }: { dpto: Awaited<ReturnType<typeof dptoElegido>> }) {
+  const version = await versionParaLaPagina(dpto)
+  return <span hidden data-sb-version={version ?? ''} />
+}
+
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const dpto = await dptoElegido()
-  const version = await versionParaLaPagina(dpto)
   return (
     <html lang="es-PE" className={`${geist.variable} ${instrumentSerif.variable}`}>
       <body>
         {/* La huella de los datos con que se dibujó esta pantalla. El teléfono
             la compara con la de ahora (DatosAlDia, layout-cliente.tsx): una
             pantalla vieja —guardada por el service worker, o dibujada antes de
-            un cambio— trae una huella vieja y se renueva sola. */}
-        <span hidden data-sb-version={version ?? ''} />
+            un cambio— trae una huella vieja y se renueva sola. Va aparte, en
+            su Suspense: esperarla en el layout retenía el primer byte —y el
+            esqueleto— hasta que respondiera la base (~0,65 s con la caché
+            fría, medido por el verificador adversarial). */}
+        <Suspense fallback={null}>
+          <HuellaDeLaPagina dpto={dpto} />
+        </Suspense>
         <AvisoVertical />
         <ProveedoresCliente>
           <Marco>

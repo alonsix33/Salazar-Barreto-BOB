@@ -7,10 +7,9 @@
  * había uno solo, parecido a Inicio, y en Avisos o en Administración se veía
  * una pantalla y luego llegaba otra distinta.
  *
- * **No aparece si los datos llegan rápido.** Se queda invisible los primeros
- * 150 ms (`.esqueleto-pantalla` en globals.css): con la precarga, la mayoría de
- * las veces la pantalla llega antes, y un esqueleto que parpadea un instante se
- * siente más lento que no ver nada.
+ * **Aparece de inmediato, con un fundido corto** (120 ms, `.esqueleto-pantalla`
+ * en globals.css). Con la precarga casi nunca hace falta; cuando hace falta es
+ * en un arranque en frío, y ahí un retraso solo dejaba la pantalla en blanco.
  *
  * Y las decisiones de honestidad de siempre:
  *
