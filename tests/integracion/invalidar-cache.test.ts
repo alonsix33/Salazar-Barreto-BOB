@@ -24,6 +24,8 @@
  * día.
  */
 
+import fs from 'node:fs'
+import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 const invalidadas: string[] = []
@@ -35,8 +37,8 @@ vi.mock('next/cache', () => ({
 }))
 
 const { prisma, resembrar } = await import('./entorno')
-const { TAG_EDIFICIO } = await import('@/lib/datos/etiquetas')
-const { ESCRITURAS } = await import('@/lib/datos/prisma')
+const { TAG_EDIFICIO, TAG_AVISOS, INVALIDA } = await import('@/lib/datos/etiquetas')
+const { ESCRITURAS, seEscribio } = await import('@/lib/datos/prisma')
 
 beforeAll(async () => {
   await resembrar()
@@ -60,25 +62,27 @@ describe('cada escritura invalida la caché del edificio', () => {
   })
 
   it('un `create` y un `delete` la invalidan', async () => {
-    const creado = await prisma.aviso.create({
-      data: { tipo: 'recordatorio', titulo: 'prueba de invalidación', detalle: 'se borra abajo' },
+    const creado = await prisma.gastoExtra.create({
+      data: { mes: '2099-01', tipo: 'gasto', concepto: 'prueba de invalidación', monto: 1 },
     })
     expect(invalidadas).toContain(TAG_EDIFICIO)
     invalidadas.length = 0
-    await prisma.aviso.delete({ where: { id: creado.id } })
+    await prisma.gastoExtra.delete({ where: { id: creado.id } })
     expect(invalidadas).toContain(TAG_EDIFICIO)
   })
 
   it('un `upsert` la invalida', async () => {
-    const a = await prisma.aviso.create({ data: { tipo: 'recordatorio', titulo: 'upsert', detalle: 'x' } })
+    const g = await prisma.gastoExtra.create({
+      data: { mes: '2099-01', tipo: 'gasto', concepto: 'upsert', monto: 1 },
+    })
     invalidadas.length = 0
-    await prisma.aviso.upsert({
-      where: { id: a.id },
-      create: { tipo: 'recordatorio', titulo: 'upsert', detalle: 'x' },
-      update: { detalle: 'y' },
+    await prisma.gastoExtra.upsert({
+      where: { id: g.id },
+      create: { mes: '2099-01', tipo: 'gasto', concepto: 'upsert', monto: 1 },
+      update: { monto: 2 },
     })
     expect(invalidadas).toContain(TAG_EDIFICIO)
-    await prisma.aviso.delete({ where: { id: a.id } })
+    await prisma.gastoExtra.delete({ where: { id: g.id } })
   })
 
   it('una LECTURA no la invalida · si no, la caché no serviría de nada', async () => {
@@ -90,10 +94,73 @@ describe('cada escritura invalida la caché del edificio', () => {
 
   it('las escrituras dentro de una transacción también la invalidan', async () => {
     await prisma.$transaction(async (tx) => {
-      const a = await tx.aviso.create({ data: { tipo: 'recordatorio', titulo: 'en tx', detalle: 'x' } })
-      await tx.aviso.delete({ where: { id: a.id } })
+      const g = await tx.gastoExtra.create({
+        data: { mes: '2099-01', tipo: 'gasto', concepto: 'en tx', monto: 1 },
+      })
+      await tx.gastoExtra.delete({ where: { id: g.id } })
     })
     expect(invalidadas).toContain(TAG_EDIFICIO)
+  })
+})
+
+/**
+ * Cada escritura tira **solo** lo que cambió. Antes una pregunta a Bob, marcar
+ * avisos leídos o activar las notificaciones tiraban la foto entera, y la
+ * siguiente pantalla de cualquier vecino pagaba sus nueve consultas.
+ */
+describe('cada escritura tira solo su caché', () => {
+  it('un aviso tira la de avisos, no la del edificio', async () => {
+    const a = await prisma.aviso.create({ data: { tipo: 'recordatorio', titulo: 'aviso', detalle: 'x' } })
+    expect(invalidadas).toContain(TAG_AVISOS)
+    expect(invalidadas).not.toContain(TAG_EDIFICIO)
+    invalidadas.length = 0
+    await prisma.aviso.delete({ where: { id: a.id } })
+    expect(invalidadas).toEqual([TAG_AVISOS])
+  })
+
+  it('una pregunta a Bob no tira ninguna', async () => {
+    const c = await prisma.consultaBob.create({
+      data: { mes: '2026-06', pregunta: '¿?', respuesta: '.', modo: 'catalogo', llamadas: [], ms: 1 },
+    })
+    expect(invalidadas).toEqual([])
+    await prisma.consultaBob.delete({ where: { id: c.id } })
+    expect(invalidadas).toEqual([])
+  })
+
+  it('una tabla que no se reconoce tira todas (el lado seguro)', () => {
+    seEscribio('TablaQueNoExiste')
+    expect(new Set(invalidadas)).toEqual(new Set([TAG_EDIFICIO, TAG_AVISOS]))
+  })
+})
+
+describe('las tablas que se cachean están clasificadas con su etiqueta', () => {
+  /**
+   * Lo que de verdad importa: si la foto del edificio lee una tabla, escribir en
+   * esa tabla tiene que tirar la foto. Se saca del código de `almanaque.ts`, no
+   * de una lista escrita a mano: el día que la foto lea una tabla nueva y nadie
+   * la clasifique, esto se pone rojo antes de que un vecino vea una cuota vieja.
+   */
+  const pascal = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+  const tablasLeidas = (archivo: string): string[] => {
+    const codigo = fs.readFileSync(path.join(process.cwd(), archivo), 'utf8')
+    return [...new Set([...codigo.matchAll(/prisma\.(\w+)\.(find|count|aggregate|groupBy)/g)].map((m) => pascal(m[1]!)))]
+  }
+
+  it('cada tabla que lee la foto invalida «edificio»', () => {
+    const leidas = [...tablasLeidas('lib/datos/almanaque.ts'), 'ReasignacionActivaEnMes'] // va por `include`
+    expect(leidas.length).toBeGreaterThanOrEqual(8)
+    for (const t of leidas) {
+      expect(INVALIDA[t as keyof typeof INVALIDA], `${t} no está clasificada`).toBeDefined()
+      expect(INVALIDA[t as keyof typeof INVALIDA], `${t} la lee la foto y no la invalida`).toContain(TAG_EDIFICIO)
+    }
+  })
+
+  it('cada tabla que leen los avisos invalida «avisos»', () => {
+    const leidas = tablasLeidas('lib/datos/avisos.ts')
+    expect(leidas.length).toBeGreaterThanOrEqual(1)
+    for (const t of leidas) {
+      expect(INVALIDA[t as keyof typeof INVALIDA], `${t} la leen los avisos y no los invalida`).toContain(TAG_AVISOS)
+    }
   })
 })
 

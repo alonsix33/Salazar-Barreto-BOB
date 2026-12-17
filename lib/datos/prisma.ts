@@ -14,7 +14,7 @@
 
 import { PrismaClient } from '@prisma/client'
 import { revalidateTag } from 'next/cache'
-import { contarEscritura, TAG_EDIFICIO } from './etiquetas'
+import { contarEscritura, INVALIDA, TODAS } from './etiquetas'
 
 /**
  * Las operaciones de Prisma que cambian datos.
@@ -37,19 +37,29 @@ export const ESCRITURAS = new Set([
 ])
 
 /**
- * Avisa de que la foto del edificio quedó vieja.
+ * Avisa de que lo que se cachea a partir de esta tabla quedó viejo.
+ *
+ * Qué caché tira cada tabla lo dice `INVALIDA` (etiquetas.ts): la foto del
+ * edificio, los avisos, o nada. Un modelo que no esté en ese mapa —no debería
+ * poder pasar: el mapa está tipado con todos— tira todo, que es el lado seguro.
  *
  * `revalidateTag` solo existe dentro de una petición de Next. En un script de
  * siembra, en los tests o en la consola de Prisma no hay nada que invalidar
  * —tampoco hay caché—, así que el fallo se traga a propósito. El contador, en
  * cambio, sube siempre: es lo que lee `responder()`.
  */
-function seEscribio(): void {
-  contarEscritura()
-  try {
-    revalidateTag(TAG_EDIFICIO)
-  } catch {
-    // Fuera de una petición de Next no hay caché que tirar.
+export function seEscribio(modelo: string | undefined): void {
+  const etiquetas =
+    modelo && modelo in INVALIDA
+      ? INVALIDA[modelo as keyof typeof INVALIDA] // `in` acaba de comprobar que es una clave.
+      : TODAS
+  for (const etiqueta of etiquetas) {
+    contarEscritura(etiqueta)
+    try {
+      revalidateTag(etiqueta)
+    } catch {
+      // Fuera de una petición de Next no hay caché que tirar.
+    }
   }
 }
 
@@ -59,9 +69,9 @@ function crear() {
   }).$extends({
     query: {
       $allModels: {
-        async $allOperations({ operation, args, query }) {
+        async $allOperations({ model, operation, args, query }) {
           const salida = await query(args)
-          if (ESCRITURAS.has(operation)) seEscribio()
+          if (ESCRITURAS.has(operation)) seEscribio(model)
           return salida
         },
       },

@@ -379,7 +379,10 @@ self.addEventListener('fetch', (ev) => {
         const r = await fetch(peticion)
         // Se clona **antes**: el original se devuelve al navegador, que lo lee,
         // así que las dos ramas del flujo se consumen y no hay bloqueo.
-        if (sirveParaGuardar(r)) await guardar(await caches.open(ESTATICO), peticion, r.clone())
+        if (sirveParaGuardar(r)) {
+          const copia = r.clone()
+          ev.waitUntil(caches.open(ESTATICO).then((c) => guardar(c, peticion, copia)))
+        }
         return r
       })(),
     )
@@ -406,7 +409,11 @@ self.addEventListener('fetch', (ev) => {
         const { carrera, enCurso } = redConPlazo(peticion)
         try {
           const r = await carrera
-          if (sirveParaGuardar(r)) await guardar(await caches.open(DATOS), peticion, r.clone())
+          // Igual que en las pantallas: se responde ya y la copia se guarda detrás.
+          if (sirveParaGuardar(r)) {
+            const copia = r.clone()
+            ev.waitUntil(caches.open(DATOS).then((c) => guardar(c, peticion, copia)))
+          }
           avisarQueHayRed()
           return r
         } catch {
@@ -420,7 +427,11 @@ self.addEventListener('fetch', (ev) => {
            */
           try {
             const r = await enCurso
-            if (sirveParaGuardar(r)) await guardar(await caches.open(DATOS), peticion, r.clone())
+            // Igual que en las pantallas: se responde ya y la copia se guarda detrás.
+            if (sirveParaGuardar(r)) {
+              const copia = r.clone()
+              ev.waitUntil(caches.open(DATOS).then((c) => guardar(c, peticion, copia)))
+            }
             avisarQueHayRed()
             return r
           } catch {
@@ -449,9 +460,18 @@ self.addEventListener('fetch', (ev) => {
     ev.respondWith(
       (async () => {
         const { carrera, enCurso } = redConPlazo(peticion)
-        const guardarSiSirve = async (r) => {
+        /**
+         * **La respuesta se entrega ya; la copia se guarda después.** Antes se
+         * esperaba al `cache.put` antes de devolverla, y guardar obliga a leer
+         * la respuesta entera: la página llegaba de un golpe al final en vez
+         * de por partes. Medido en producción: el primer contenido pasaba de
+         * 425 ms a 870–1290 ms, y el esqueleto ni se veía. `waitUntil` mantiene
+         * vivo el worker hasta que la copia termina de guardarse.
+         */
+        const guardarSiSirve = (r) => {
           if (sirveParaGuardar(r, url.pathname, { esPantalla: true })) {
-            await guardar(await caches.open(SHELL), peticion, r.clone())
+            const copia = r.clone()
+            ev.waitUntil(caches.open(SHELL).then((c) => guardar(c, peticion, copia)))
           }
           avisarQueHayRed()
           return r
