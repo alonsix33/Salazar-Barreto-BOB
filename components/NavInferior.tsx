@@ -32,6 +32,9 @@ const DESTINOS = [
   },
 ] as const
 
+/** Lo que tarda de sobra un refresco en volver del servidor, también desde Lima. */
+const ESPERA_TRAS_REFRESCO_MS = 1500
+
 export function NavInferior() {
   const ruta = usePathname()
   const router = useRouter()
@@ -64,8 +67,22 @@ export function NavInferior() {
       for (const d of DESTINOS) if (d.href !== ruta) router.prefetch(d.href)
     }
     precargar()
-    window.addEventListener(EVENTO_REFRESCADO, precargar)
-    return () => window.removeEventListener(EVENTO_REFRESCADO, precargar)
+    /**
+     * Tras un refresco se precarga **otra vez cuando ya terminó**: Next vacía
+     * lo precargado al recibir la respuesta del refresco, así que una precarga
+     * pedida en el mismo instante se perdía (lo cazó la prueba de fluidez).
+     */
+    let tras: ReturnType<typeof setTimeout> | null = null
+    const trasRefresco = () => {
+      precargar()
+      if (tras) clearTimeout(tras)
+      tras = setTimeout(precargar, ESPERA_TRAS_REFRESCO_MS)
+    }
+    window.addEventListener(EVENTO_REFRESCADO, trasRefresco)
+    return () => {
+      window.removeEventListener(EVENTO_REFRESCADO, trasRefresco)
+      if (tras) clearTimeout(tras)
+    }
   }, [ruta, router])
 
   return (
