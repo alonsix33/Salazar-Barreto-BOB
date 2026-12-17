@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { useHoja } from '@/components/hojas/Hojas'
 import { fmt } from '@/lib/calculo/redondeo'
 import { fechaCorta } from '@/lib/formato'
 import { nombreMes } from '@/lib/calculo/mes'
@@ -31,7 +31,7 @@ import { mensajeDeError } from '@/lib/errores-ui'
  * servidor iba a rechazar.
  */
 export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
-  const router = useRouter()
+  const { refrescar } = useHoja()
   const queryClient = useQueryClient()
   const anunciar = useAnuncio()
   const { abrir } = useNumpad()
@@ -53,7 +53,7 @@ export function RegistrarPago({ pago, mes }: { pago: FilaPago; mes: MesId }) {
       // "confirmados". Sin decirlo, quien no ve la pantalla solo nota que el
       // botón que acaba de tocar ya no está.
       anunciar(COPYS.anuncios.pagoConfirmado(pago.dpto, nombreMes(mes)))
-      router.refresh()
+      refrescar()
       /**
        * `router.refresh()` re-pinta al `PanelAdmin` de siempre —recibe
        * `datos` como prop de un Server Component—, pero `HojaPagosPasados`

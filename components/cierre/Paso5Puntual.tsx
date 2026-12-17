@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { fmt } from '@/lib/calculo/redondeo'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { useHoja } from '@/components/hojas/Hojas'
 import { COPYS } from '@/lib/copys'
 import type { Extra } from '@/lib/calculo/tipos'
 import type { PropsPaso } from './Wizard'
@@ -46,7 +46,7 @@ export function Paso5Puntual({ borrador, guardar, guardando, errorGuardar, avanz
   const lavado = borrador.lavado
   const { abrir } = useNumpad()
   const cola = useQueryClient()
-  const router = useRouter()
+  const { refrescar } = useHoja()
   const consumo = useMutation({
     mutationFn: async (m3: number) => {
       const r = await fetch('/api/reasignaciones', {
@@ -61,7 +61,7 @@ export function Paso5Puntual({ borrador, guardar, guardando, errorGuardar, avanz
     // El borrador se vuelve a pedir: las cuotas del mes cambian con los m³.
     onSuccess: () => {
       void cola.invalidateQueries({ queryKey: ['borrador'] })
-      router.refresh()
+      refrescar()
     },
   })
 

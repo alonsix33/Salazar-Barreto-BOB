@@ -118,7 +118,7 @@ export function Wizard({ mes }: { mes: MesId }) {
 
   if (isLoading) {
     return (
-      <Hoja titulo="Cerrar el mes" altura="alta">
+      <Hoja titulo="Cerrar el mes" altura="llena">
         <div className="hoja-cuerpo">
           <p className="tipo-cuerpo-menor text-gris">Abriendo el cierre…</p>
         </div>
@@ -127,7 +127,7 @@ export function Wizard({ mes }: { mes: MesId }) {
   }
   if (isError || !data) {
     return (
-      <Hoja titulo="Cerrar el mes" altura="alta">
+      <Hoja titulo="Cerrar el mes" altura="llena">
         <div className="hoja-cuerpo">
           <p className="tipo-cuerpo-menor text-gris">
             {mensajeDeError(error, 'No se pudo abrir el cierre.')}
@@ -143,10 +143,7 @@ export function Wizard({ mes }: { mes: MesId }) {
         mes={data.etiqueta}
         total={publicado.total}
         cuadra={data.resultado.cuadra}
-        onVolver={() => {
-          cerrar()
-          router.refresh()
-        }}
+        onVolver={() => cerrar(() => router.refresh())}
       />
     )
   }
@@ -163,7 +160,7 @@ export function Wizard({ mes }: { mes: MesId }) {
   }
 
   return (
-    <Hoja titulo={`Cerrar ${nombreCorto}`} altura="alta">
+    <Hoja titulo={`Cerrar ${nombreCorto}`} altura="llena">
       <header className="cierre-cabecera">
         <button
           type="button"

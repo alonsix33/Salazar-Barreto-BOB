@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useHoja } from './Hojas'
 
 /**
@@ -22,11 +22,45 @@ import { useHoja } from './Hojas'
 const ALTURAS = {
   /** Bob ocupa casi toda la altura. */
   completa: 'hoja-completa',
-  /** Cálculo, agua, pagos y el cierre del mes. */
+  /**
+   * El cierre del mes: un flujo de varios pasos con el teclado encima. Alto
+   * fijo, para que la hoja no salte de tamaño al pasar de un paso a otro.
+   */
+  llena: 'hoja-llena',
+  /**
+   * Cálculo, agua, pagos, gastos… Mide lo que mide su contenido y, si no cabe,
+   * llega hasta arriba y se desplaza. Antes era siempre de alto completo: una
+   * constancia corta salía con media pantalla vacía debajo.
+   */
   alta: 'hoja-alta',
-  /** El resto. */
+  /** El resto: hasta tres cuartos de la pantalla. */
   media: 'hoja-media',
 } as const
+
+/** Lo que tiene que bajar la hoja, en fracción de su alto, para cerrarse al soltar. */
+const UMBRAL_DISTANCIA = 0.25
+/** O la velocidad del dedo al soltar, en px/ms: un tirón corto también cierra. */
+const UMBRAL_VELOCIDAD = 0.5
+/** Por debajo de esto, un tirón rápido no cuenta: es un toque que tembló. */
+const TIRON_MINIMO_PX = 24
+
+type Modo = 'indeciso' | 'arrastre' | 'desplazar'
+
+/**
+ * El elemento que se desplaza bajo el dedo, si hay alguno: el primero, desde
+ * el toque hacia arriba hasta el panel, que tenga desplazamiento vertical de
+ * verdad. En una hoja normal es el propio panel; en la de Bob, la conversación.
+ */
+function desplazableBajo(objetivo: EventTarget | null, panel: HTMLElement): HTMLElement | null {
+  let el = objetivo instanceof HTMLElement ? objetivo : null
+  while (el) {
+    const oy = getComputedStyle(el).overflowY
+    if ((oy === 'auto' || oy === 'scroll') && el.scrollHeight > el.clientHeight + 1) return el
+    if (el === panel) return null
+    el = el.parentElement
+  }
+  return null
+}
 
 export function Hoja({
   children,
@@ -45,13 +79,44 @@ export function Hoja({
    */
   columna?: boolean
 }) {
-  const { cerrar, cerrando } = useHoja()
+  const { cerrar, cerrando, recuerdo } = useHoja()
   const panel = useRef<HTMLDivElement>(null)
+  const velo = useRef<HTMLButtonElement>(null)
   const antes = useRef<HTMLElement | null>(null)
+  /**
+   * Se decide una vez, al montar: ¿esta hoja entra desde abajo, retoma una
+   * entrada que otra de esta misma apertura dejó a medias, o ya está arriba?
+   *
+   * La entrada cuenta desde que la animación **empieza** de verdad
+   * (`onAnimationStart`), no desde que se monta: una hoja que se reemplaza en
+   * el mismo cuadro —los datos ya estaban en caché— nunca llegó a verse, y
+   * marcarla como hecha dejaba a la de verdad apareciendo de golpe.
+   */
+  const [entrada] = useState(() => {
+    const inicio = recuerdo.current.inicio
+    if (inicio === null) return { entra: true, retraso: 0 }
+    const transcurrido = performance.now() - inicio
+    return transcurrido < duracionEntradaMs() ? { entra: true, retraso: transcurrido } : { entra: false, retraso: 0 }
+  })
+  const entra = entrada.entra
+  const retrasoEntrada = entrada.retraso > 0 ? { animationDelay: `-${Math.round(entrada.retraso)}ms` } : undefined
+  /** Justo después de arrastrar, el toque que suelta no debe contar como «tocar el asa». */
+  const recienArrastrada = useRef(false)
+  // El gesto lee `cerrando` sin volver a enganchar los oyentes en cada cambio.
+  const cerrandoRef = useRef(cerrando)
+  cerrandoRef.current = cerrando
 
   useEffect(() => {
     antes.current = document.activeElement as HTMLElement | null
-    panel.current?.focus()
+    /**
+     * `preventScroll` no es un detalle. Al montarse, la hoja todavía está
+     * debajo de la pantalla (empieza en `translateY(100%)`), y un `focus()` a
+     * secas hacía que el navegador desplazara el contenedor de la app entera
+     * para enseñarla: medido, `marco-app` saltaba 393 px —el alto de la hoja—
+     * y volvía en 400 ms. La hoja no se veía subir: se veía la app subir y
+     * bajar debajo de una hoja quieta.
+     */
+    panel.current?.focus({ preventScroll: true })
     const alTabular = (ev: KeyboardEvent) => {
       if (ev.key !== 'Tab' || !panel.current) return
       /**
@@ -86,18 +151,218 @@ export function Hoja({
     document.addEventListener('keydown', alTabular)
     return () => {
       document.removeEventListener('keydown', alTabular)
-      antes.current?.focus()
+      antes.current?.focus({ preventScroll: true })
     }
   }, [])
+
+  /**
+   * Crecer suave. Si la hoja ya estaba en pantalla y su contenido crece —llegan
+   * los datos, se pasa de «Cargando…» a la lista—, el borde de arriba subía de
+   * golpe. Aquí se deja donde estaba y se lleva a su sitio con la misma curva
+   * de la entrada. Al achicarse no se anima: el borde baja con lo que se quitó.
+   */
+  useEffect(() => {
+    const el = panel.current
+    if (!el) return
+    const r = recuerdo.current
+    if (!entra && r.alto > 0 && el.offsetHeight > r.alto) {
+      llevarDesde(el, el.offsetHeight - r.alto)
+    }
+    r.alto = el.offsetHeight
+    const obs = new ResizeObserver(() => {
+      const nuevo = el.offsetHeight
+      const anterior = recuerdo.current.alto
+      recuerdo.current.alto = nuevo
+      if (nuevo > anterior && anterior > 0 && !el.classList.contains('hoja-arrastrando') && !el.getAnimations().length) {
+        llevarDesde(el, nuevo - anterior)
+      }
+    })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [entra, recuerdo])
+
+  /**
+   * Arrastrar para cerrar.
+   *
+   * Sobre el asa, el dedo siempre arrastra la hoja. Sobre el contenido, solo si
+   * está arriba del todo y el dedo va hacia abajo; si no, desplaza el contenido
+   * como siempre. Esto es lo que faltaba: antes el asa solo respondía a un
+   * toque, y al deslizar se movía el contenido por dentro —el rebote de iOS—
+   * como una ventana dentro de la hoja.
+   *
+   * Se decide en el **primer** `touchmove`: iOS solo deja cancelar el
+   * desplazamiento nativo si el primer movimiento se cancela; después ya no.
+   * Por eso el `touchmove` no es pasivo.
+   */
+  useEffect(() => {
+    const el = panel.current
+    if (!el) return
+    let modo: Modo = 'indeciso'
+    let y0 = 0
+    let x0 = 0
+    let desdeAsa = false
+    let desplazable: HTMLElement | null = null
+    let desplazado = 0
+    let muestras: { y: number; t: number }[] = []
+
+    const alEmpezar = (ev: TouchEvent) => {
+      if (ev.touches.length !== 1 || cerrandoRef.current) return
+      const t = ev.touches[0]!
+      y0 = t.clientY
+      x0 = t.clientX
+      modo = 'indeciso'
+      desplazado = 0
+      muestras = [{ y: t.clientY, t: ev.timeStamp }]
+      const objetivo = ev.target instanceof Element ? ev.target : null
+      desdeAsa = Boolean(objetivo?.closest('.asa-contenedor'))
+      desplazable = desplazableBajo(ev.target, el)
+      // En un campo de texto el dedo selecciona o mueve el cursor.
+      if (!desdeAsa && objetivo?.closest('input, textarea, select, [data-scroll-x]')) modo = 'desplazar'
+    }
+
+    const alMover = (ev: TouchEvent) => {
+      if (modo === 'desplazar' || ev.touches.length !== 1) return
+      const t = ev.touches[0]!
+      const dy = t.clientY - y0
+      const dx = t.clientX - x0
+      if (modo === 'indeciso') {
+        const arriba = !desplazable || desplazable.scrollTop <= 0
+        if (Math.abs(dx) > Math.abs(dy)) modo = 'desplazar'
+        else if (desdeAsa || (dy > 0 && arriba)) modo = 'arrastre'
+        else modo = 'desplazar'
+        if (modo === 'desplazar') return
+        el.classList.add('hoja-arrastrando')
+        el.classList.remove('hoja-volviendo')
+        velo.current?.classList.add('hoja-arrastrando')
+      }
+      if (ev.cancelable) ev.preventDefault()
+      desplazado = Math.max(0, dy)
+      el.style.transform = `translateY(${desplazado}px)`
+      if (velo.current) velo.current.style.opacity = String(Math.max(0, 1 - desplazado / el.offsetHeight))
+      muestras.push({ y: t.clientY, t: ev.timeStamp })
+      if (muestras.length > 6) muestras.shift()
+    }
+
+    /** Volver a su sitio sin cerrar. */
+    const devolver = () => {
+      el.classList.remove('hoja-arrastrando')
+      velo.current?.classList.remove('hoja-arrastrando')
+      el.classList.add('hoja-volviendo')
+      velo.current?.classList.add('hoja-volviendo')
+      el.style.transform = ''
+      if (velo.current) velo.current.style.opacity = ''
+    }
+
+    // Si el sistema interrumpe el gesto (una llamada, otro dedo), la hoja
+    // vuelve a su sitio: cerrar por una interrupción sería cerrar sin querer.
+    const alCancelar = () => {
+      if (modo !== 'arrastre') return
+      modo = 'indeciso'
+      devolver()
+    }
+
+    const alSoltar = () => {
+      if (modo !== 'arrastre') return
+      modo = 'indeciso'
+      recienArrastrada.current = true
+      setTimeout(() => {
+        recienArrastrada.current = false
+      }, 0)
+      const primera = muestras[0]!
+      const ultima = muestras[muestras.length - 1]!
+      const velocidad = ultima.t > primera.t ? (ultima.y - primera.y) / (ultima.t - primera.t) : 0
+      const alto = el.offsetHeight
+      el.classList.remove('hoja-arrastrando')
+      velo.current?.classList.remove('hoja-arrastrando')
+      const cierra = desplazado > alto * UMBRAL_DISTANCIA || (velocidad > UMBRAL_VELOCIDAD && desplazado > TIRON_MINIMO_PX)
+      if (cierra) {
+        // La animación de salida arranca desde donde la dejó el dedo, no desde
+        // arriba: sin esto la hoja volvía a subir para luego bajar.
+        el.style.setProperty('--hoja-desde', `translateY(${desplazado}px)`)
+        el.style.transform = ''
+        if (velo.current) {
+          velo.current.style.setProperty('--velo-desde', velo.current.style.opacity || '1')
+          velo.current.style.opacity = ''
+        }
+        cerrar()
+      } else {
+        devolver()
+      }
+    }
+
+    /**
+     * Con ratón (la computadora de quien administra) el asa también se
+     * arrastra. Solo el asa: en el contenido, el ratón selecciona texto.
+     */
+    const asa = el.querySelector<HTMLElement>('.asa-contenedor')
+    const alPresionarAsa = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse' || ev.button !== 0 || !asa || cerrandoRef.current) return
+      asa.setPointerCapture(ev.pointerId)
+      y0 = ev.clientY
+      x0 = ev.clientX
+      modo = 'arrastre'
+      desplazado = 0
+      muestras = [{ y: ev.clientY, t: ev.timeStamp }]
+      el.classList.add('hoja-arrastrando')
+      velo.current?.classList.add('hoja-arrastrando')
+    }
+    const alMoverRaton = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse' || modo !== 'arrastre') return
+      desplazado = Math.max(0, ev.clientY - y0)
+      el.style.transform = `translateY(${desplazado}px)`
+      if (velo.current) velo.current.style.opacity = String(Math.max(0, 1 - desplazado / el.offsetHeight))
+      muestras.push({ y: ev.clientY, t: ev.timeStamp })
+      if (muestras.length > 6) muestras.shift()
+    }
+    const alSoltarRaton = (ev: PointerEvent) => {
+      if (ev.pointerType !== 'mouse') return
+      // Un clic sin mover es «tocar el asa»: lo resuelve su `onClick`.
+      if (modo === 'arrastre' && desplazado < 3) {
+        modo = 'indeciso'
+        el.classList.remove('hoja-arrastrando')
+        velo.current?.classList.remove('hoja-arrastrando')
+        el.style.transform = ''
+        return
+      }
+      alSoltar()
+    }
+
+    el.addEventListener('touchstart', alEmpezar, { passive: true })
+    el.addEventListener('touchmove', alMover, { passive: false })
+    el.addEventListener('touchend', alSoltar)
+    el.addEventListener('touchcancel', alCancelar)
+    asa?.addEventListener('pointerdown', alPresionarAsa)
+    asa?.addEventListener('pointermove', alMoverRaton)
+    asa?.addEventListener('pointerup', alSoltarRaton)
+    asa?.addEventListener('pointercancel', alCancelar)
+    return () => {
+      el.removeEventListener('touchstart', alEmpezar)
+      el.removeEventListener('touchmove', alMover)
+      el.removeEventListener('touchend', alSoltar)
+      el.removeEventListener('touchcancel', alCancelar)
+      asa?.removeEventListener('pointerdown', alPresionarAsa)
+      asa?.removeEventListener('pointermove', alMoverRaton)
+      asa?.removeEventListener('pointerup', alSoltarRaton)
+      asa?.removeEventListener('pointercancel', alCancelar)
+    }
+  }, [cerrar])
+
+  const tocarAsa = () => {
+    if (recienArrastrada.current) return
+    cerrar()
+  }
 
   return (
     <>
       <button
+        ref={velo}
         type="button"
-        className={`velo ${cerrando ? 'animar-velo-cerrar' : 'animar-velo'}`}
-        onClick={cerrar}
+        className={`velo ${cerrando ? 'animar-velo-cerrar' : entra ? 'animar-velo' : ''}`}
+        onClick={() => cerrar()}
         aria-label="Cerrar"
         tabIndex={-1}
+        style={retrasoEntrada}
+        onTransitionEnd={(ev) => ev.currentTarget.classList.remove('hoja-volviendo')}
       />
       <div
         ref={panel}
@@ -105,13 +370,48 @@ export function Hoja({
         aria-modal="true"
         aria-label={titulo}
         tabIndex={0}
-        className={`hoja ${cerrando ? 'animar-hoja-cerrar' : 'animar-hoja'} ${columna ? 'hoja-columna' : 'scroll-limpio'} ${ALTURAS[altura]}`}
+        style={retrasoEntrada}
+        onAnimationStart={(ev) => {
+          if (ev.target === ev.currentTarget && recuerdo.current.inicio === null) {
+            recuerdo.current.inicio = performance.now()
+          }
+        }}
+        onTransitionEnd={(ev) => {
+          if (ev.target === ev.currentTarget) ev.currentTarget.classList.remove('hoja-volviendo')
+        }}
+        className={`hoja ${cerrando ? 'animar-hoja-cerrar' : entra ? 'animar-hoja' : ''} ${columna ? 'hoja-columna' : 'scroll-limpio'} ${ALTURAS[altura]}`}
       >
-        <button type="button" className="asa-contenedor" onClick={cerrar} aria-label="Cerrar">
+        <button type="button" className="asa-contenedor" onClick={tocarAsa} aria-label="Cerrar">
           <span className="asa" aria-hidden="true" />
         </button>
         {children}
       </div>
     </>
   )
+}
+
+/**
+ * Cuánto dura la entrada, leído del token `--duracion-hoja` para no tener una
+ * segunda copia del número aquí.
+ */
+function duracionEntradaMs(): number {
+  const valor = getComputedStyle(document.documentElement).getPropertyValue('--duracion-hoja').trim()
+  const n = parseFloat(valor)
+  if (!Number.isFinite(n)) return 0
+  return valor.endsWith('ms') ? n : n * 1000
+}
+
+/**
+ * Deja el panel `delta` px más abajo de donde le toca y lo lleva a su sitio con
+ * transición. Es la técnica de «primero, último, invertir, reproducir»: la
+ * hoja ya mide lo nuevo, pero se ve salir desde donde estaba.
+ */
+function llevarDesde(el: HTMLElement, delta: number) {
+  el.classList.remove('hoja-volviendo')
+  el.style.transform = `translateY(${delta}px)`
+  // Leer una medida obliga al navegador a aplicar el desplazamiento antes de
+  // poner la transición; sin esto saltaría directo al final.
+  void el.offsetHeight
+  el.classList.add('hoja-volviendo')
+  el.style.transform = ''
 }

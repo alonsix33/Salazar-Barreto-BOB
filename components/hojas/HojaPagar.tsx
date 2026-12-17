@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
 import { fmt } from '@/lib/calculo/redondeo'
 import { etiquetaMes, nombreMes } from '@/lib/calculo/mes'
 import type { DptoId, MesId, Pago } from '@/lib/calculo/tipos'
@@ -92,7 +91,7 @@ export function HojaPagar({
   const { abrir, cerrar } = useHoja()
   const estado = estadoCuota(pago, cuota)
   const anunciar = useAnuncio()
-  const router = useRouter()
+  const { refrescar } = useHoja()
   const [paso, setPaso] = useState<1 | 2>(1)
   const falta = faltaDelMes(pago, cuota)
   const toca = porTransferir(balance, cuota, estado, falta)
@@ -110,7 +109,7 @@ export function HojaPagar({
     },
     onSuccess: () => {
       anunciar(COPYS.anuncios.pagoAvisado(etiquetaMes(mes)))
-      router.refresh()
+      refrescar()
       abrir('aviso-ok')
     },
   })
@@ -128,7 +127,7 @@ export function HojaPagar({
         <div className="hoja-cuerpo">
           <h2 className="tipo-titulo-hoja">{texto.titulo}</h2>
           <p className="tipo-cuerpo text-gris hoja-intro pagar-cierre">{texto.texto}</p>
-          <button type="button" onClick={cerrar} className="boton boton-noche">
+          <button type="button" onClick={() => cerrar()} className="boton boton-noche">
             {T.entendido}
           </button>
         </div>
@@ -204,7 +203,7 @@ export function HojaPagar({
         <button type="button" onClick={() => setPaso(2)} className="boton boton-noche">
           {T.yaTransferi}
         </button>
-        <button type="button" onClick={cerrar} className="boton-texto pagar-secundario">
+        <button type="button" onClick={() => cerrar()} className="boton-texto pagar-secundario">
           {T.todaviaNo}
         </button>
       </div>

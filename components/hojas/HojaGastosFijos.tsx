@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
+import { useHoja } from './Hojas'
 import { COPYS } from '@/lib/copys'
 import { nombreMes } from '@/lib/calculo/mes'
 import type { MesId } from '@/lib/calculo/tipos'
@@ -36,7 +36,7 @@ export function HojaGastosFijos({
   gastosFijos: { concepto: string; monto: number | null; anual: boolean; activo: boolean }[]
   vigenteDesde: string
 }) {
-  const router = useRouter()
+  const { refrescar } = useHoja()
   const queryClient = useQueryClient()
   const desde = nombreMes(vigenteDesde as MesId)
 
@@ -52,7 +52,7 @@ export function HojaGastosFijos({
       return cuerpo
     },
     onSuccess: () => {
-      router.refresh()
+      refrescar()
       // `router.refresh()` re-pinta el panel de siempre, que recibe sus datos
       // como prop de un Server Component, pero esta hoja los trae aparte con
       // `useQuery(['admin'], …)` en `HojaAdminDatos` — la misma trampa que ya

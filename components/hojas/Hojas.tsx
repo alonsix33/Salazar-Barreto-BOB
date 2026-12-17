@@ -4,6 +4,7 @@ import {
   createContext, useCallback, useContext, useEffect, useMemo, useRef, useState,
   type ReactNode,
 } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 
 /**
  * Las hojas modales. `02` §4.8.
@@ -38,7 +39,40 @@ interface Contexto {
    */
   dato: string | null
   abrir: (hoja: ClaveHoja, dato?: string) => void
-  cerrar: () => void
+  /** Cerrar la hoja. `luego` corre cuando ya cerró y el historial se asentó. */
+  cerrar: (luego?: () => void) => void
+  /** `router.refresh()` que no se pierde si la hoja se cierra antes de que vuelva. */
+  refrescar: () => void
+  /**
+   * Ir a otra página desde dentro de una hoja.
+   *
+   * **No se puede hacer con un `<Link onClick={() => cerrar()}>`.** El Link empuja la
+   * página nueva al historial y `cerrar()`, 240 ms después, hace
+   * `history.back()` para quitar la entrada de la hoja: ese `back()` deshacía
+   * la navegación y el vecino volvía a donde estaba. «Administrar el edificio»
+   * y «Ver los gastos de noviembre» no llevaban a ningún lado por esto.
+   *
+   * Aquí la página nueva **reemplaza** la entrada de la hoja (así «atrás» vuelve
+   * a la pantalla de antes, no a la hoja) y la hoja se cierra sin tocar el
+   * historial.
+   */
+  navegar: (href: string) => void
+  /**
+   * Quitar la hoja del historial sin navegar ni hacer `back()`. Para un
+   * formulario dentro de una hoja cuyo servidor redirige (cambiar de
+   * departamento): la redirección empuja su propia página y la entrada de la
+   * hoja, si se quedara, reabriría la hoja al volver atrás.
+   */
+  soltar: () => void
+  /**
+   * Lo que una hoja recuerda entre montajes **dentro de una misma apertura**.
+   * Una hoja que carga datos se pinta dos veces —«Cargando…» y luego la de
+   * verdad, que es otro componente— y cada montaje repetía la entrada desde
+   * abajo: la hoja subía, desaparecía y volvía a subir. Con esto la entrada se
+   * anima una vez (la segunda la retoma donde iba, si todavía no terminó), y
+   * la segunda crece suave desde el alto de la primera.
+   */
+  recuerdo: { current: { inicio: number | null; alto: number } }
 }
 
 const ContextoHoja = createContext<Contexto | null>(null)
@@ -51,16 +85,28 @@ export function useHoja(): Contexto {
 
 const MARCA = 'sb-hoja'
 const MARCA_DATO = 'sb-hoja-dato'
+const MARCA_ID = 'sb-hoja-id'
 
 /** Tiene que coincidir con `--duracion-hoja-cierre` de `globals.css`. */
 const DURACION_CIERRE_MS = 240
 
+/** El estado de la entrada de historial actual sin la marca de la hoja. */
+function estadoSinMarca(): Record<string, unknown> {
+  // `history.state` es `any` por definición del DOM; aquí se copia tal cual,
+  // con lo que Next guarda en él, menos las dos claves propias.
+  const resto = { ...((window.history.state ?? {}) as Record<string, unknown>) }
+  delete resto[MARCA]
+  delete resto[MARCA_DATO]
+  delete resto[MARCA_ID]
+  return resto
+}
+
 export function ProveedorHojas({ children }: { children: ReactNode }) {
+  const router = useRouter()
+  const ruta = usePathname()
   const [hoja, setHoja] = useState<ClaveHoja | null>(null)
   const [cerrando, setCerrando] = useState(false)
   const [dato, setDato] = useState<string | null>(null)
-  // Distingue "cerré yo" de "el usuario dio atrás", para no desandar dos veces.
-  const cerrandoPorHistoria = useRef(false)
   const temporizador = useRef<ReturnType<typeof setTimeout> | null>(null)
   /**
    * Espejo síncrono de `hoja`, para leerlo sin pasar por la forma funcional
@@ -78,6 +124,22 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
    * corre una sola vez pase lo que pase.
    */
   const hojaRef = useRef<ClaveHoja | null>(null)
+  const recuerdo = useRef<{ inicio: number | null; alto: number }>({ inicio: null, alto: 0 })
+
+  /**
+   * ¿La hoja abierta tiene su propia entrada en el historial? Sí tras
+   * `pushState`; no en cuanto un atrás del sistema la abandona o se suelta.
+   * Sin esto, abrir otra hoja justo después de un atrás del sistema hacía
+   * `replaceState` sobre la entrada de la PÁGINA, y cerrar esa hoja después
+   * te sacaba de la pantalla.
+   */
+  const tieneEntrada = useRef(false)
+  /** Identifica la entrada de esta apertura, para no hacer `back()` sobre otra. */
+  const idEntrada = useRef(0)
+  /** Lo que hay que hacer cuando la hoja ya cerró y el historial se asentó. */
+  const despues = useRef<(() => void) | null>(null)
+  /** Se pidió refrescar los datos con la hoja abierta: se repite al cerrar. */
+  const refrescoPendiente = useRef(false)
 
   const cancelarTemporizador = useCallback(() => {
     if (temporizador.current !== null) {
@@ -97,11 +159,20 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
     (clave: ClaveHoja, datoNuevo?: string) => {
       cancelarTemporizador()
       setCerrando(false)
-      const estado = { [MARCA]: clave, [MARCA_DATO]: datoNuevo ?? null }
-      if (hojaRef.current === null) {
-        window.history.pushState(estado, '')
-      } else {
+      recuerdo.current = { inicio: null, alto: 0 }
+      if (!tieneEntrada.current) idEntrada.current += 1
+      // Se conserva lo que Next guarda en la entrada (su árbol de rutas).
+      const estado = {
+        ...estadoSinMarca(),
+        [MARCA]: clave,
+        [MARCA_DATO]: datoNuevo ?? null,
+        [MARCA_ID]: idEntrada.current,
+      }
+      if (tieneEntrada.current) {
         window.history.replaceState(estado, '')
+      } else {
+        window.history.pushState(estado, '')
+        tieneEntrada.current = true
       }
       setDato(datoNuevo ?? null)
       fijarHoja(clave)
@@ -110,76 +181,147 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   )
 
   /**
+   * Lo que va después de cerrar: el refresco pendiente y lo que pidió quien
+   * cerró. Va en un `setTimeout` para correr **después** de que Next procese
+   * el atrás —su `RESTORE` descarta cualquier refresco que esté en vuelo, y
+   * así se perdía el panel actualizado tras publicar el mes—.
+   */
+  const correrDespues = useCallback(() => {
+    const luego = despues.current
+    despues.current = null
+    const refrescar = refrescoPendiente.current
+    refrescoPendiente.current = false
+    if (!luego && !refrescar) return
+    setTimeout(() => {
+      if (refrescar) router.refresh()
+      luego?.()
+    }, 0)
+  }, [router])
+
+  /**
    * Deja la hoja actual montada `DURACION_CIERRE_MS` más, animándose hacia
    * abajo, y solo entonces la desmonta. Es lo mismo pase lo que pase: un
-   * toque en el velo, Escape, el asa, o el botón/gesto atrás del sistema.
+   * toque en el velo, Escape, el asa, arrastrarla, o el atrás del sistema.
    *
-   * **El `history.back()` se dispara al final, no al empezar.** Era al
-   * revés, y eso abría una carrera real: si `abrir()` se llamaba mientras la
-   * hoja todavía se veía bajando —240ms es tiempo de sobra para un toque en
-   * la pantalla de atrás, que `pointer-events:none` en el velo deja
-   * alcanzable a propósito—, el `back()` de la hoja que se estaba cerrando
-   * seguía en vuelo cuando la nueva ya se había abierto. Al resolverse, ese
-   * `back()` volvía a una entrada de historial que ya no correspondía a lo
-   * que se veía en pantalla, y la hoja recién abierta se cerraba sola.
+   * **El `history.back()` se dispara al final, y solo si seguimos en la entrada
+   * de esta hoja.** En esos 240 ms el vecino puede tocar una pestaña o un
+   * enlace de la pantalla (el velo ya no intercepta toques mientras baja): ese
+   * toque empuja una página nueva, y el `back()` a ciegas la deshacía y además
+   * reabría la hoja. Con el id se comprueba que la entrada actual es la de la
+   * hoja antes de quitarla; si no lo es, el historial ya es de otro y no se
+   * toca.
    *
-   * Al esperar al final: si `abrir()` llega antes de que el plazo se cumpla,
-   * `cancelarTemporizador()` mata este temporizador **antes de que exista
-   * ningún `back()` que competir con nada** — nunca se llega a tocar el
-   * historial por la hoja que se estaba cerrando, y `abrir()` reemplaza su
-   * entrada tranquilamente, como si nunca hubiera empezado a cerrarse.
+   * Si `abrir()` llega antes de que el plazo se cumpla, `cancelarTemporizador()`
+   * mata este temporizador y la hoja nueva reutiliza la entrada.
    */
   const empezarCierre = useCallback(
     (conRetroceso: boolean) => {
       cancelarTemporizador()
       setCerrando(true)
       temporizador.current = setTimeout(() => {
-        if (conRetroceso) window.history.back()
+        temporizador.current = null
+        const actual = (window.history.state ?? null) as Record<string, unknown> | null
+        const sigueAqui = actual?.[MARCA_ID] === idEntrada.current
+        if (conRetroceso && tieneEntrada.current && sigueAqui) {
+          tieneEntrada.current = false
+          // El `popstate` de este `back()` llega a `alVolver`, que corre lo
+          // pendiente cuando Next ya restauró la página.
+          esperandoVuelta.current = true
+          window.history.back()
+        } else {
+          tieneEntrada.current = false
+          correrDespues()
+        }
         fijarHoja(null)
         setCerrando(false)
-        temporizador.current = null
       }, DURACION_CIERRE_MS)
     },
-    [cancelarTemporizador, fijarHoja],
+    [cancelarTemporizador, fijarHoja, correrDespues],
+  )
+  /** Hay un `back()` propio en vuelo; su `popstate` no es un atrás del vecino. */
+  const esperandoVuelta = useRef(false)
+
+  const cerrar = useCallback(
+    (luego?: () => void) => {
+      /**
+       * Sin esta guarda: un segundo toque en el velo o el asa mientras la hoja
+       * todavía se ve bajando pedía un segundo cierre sobre uno en curso.
+       */
+      if (cerrando) return
+      if (hojaRef.current === null) {
+        luego?.()
+        return
+      }
+      if (typeof luego === 'function') despues.current = luego
+      empezarCierre(true)
+    },
+    [cerrando, empezarCierre],
   )
 
-  const cerrar = useCallback(() => {
-    /**
-     * Sin esta guarda: un segundo toque en el velo o el asa mientras la hoja
-     * todavía se ve bajando —240ms es tiempo de sobra para un segundo toque
-     * de quien no ve reaccionar nada todavía— pedía un segundo cierre sobre
-     * uno que ya estaba en curso.
-     */
-    if (cerrando) return
+  const soltar = useCallback(() => {
     if (hojaRef.current === null) return
-    // Si esto llegó por `alVolver` (el back del sistema), el historial ya
-    // se movió solo: pedir otro `back()` aquí duplicaría la navegación.
-    empezarCierre(!cerrandoPorHistoria.current)
-  }, [cerrando, empezarCierre])
+    if (tieneEntrada.current) window.history.replaceState(estadoSinMarca(), '')
+    tieneEntrada.current = false
+    empezarCierre(false)
+  }, [empezarCierre])
+
+  const navegar = useCallback(
+    (href: string) => {
+      if (hojaRef.current === null) {
+        router.push(href)
+        return
+      }
+      // La página nueva ocupa la entrada de la hoja; la hoja baja sola.
+      tieneEntrada.current = false
+      refrescoPendiente.current = false
+      router.replace(href)
+      empezarCierre(false)
+    },
+    [router, empezarCierre],
+  )
+
+  /**
+   * Refrescar los datos del servidor. Con una hoja abierta se pide ya y se
+   * vuelve a pedir al cerrarla: el atrás del cierre descarta un refresco que
+   * todavía no volvió, y la pantalla se quedaba con los datos de antes.
+   */
+  const refrescar = useCallback(() => {
+    if (hojaRef.current !== null) refrescoPendiente.current = true
+    router.refresh()
+  }, [router])
+
+  /**
+   * Si la página cambia con una hoja abierta —una redirección del servidor,
+   * una pestaña tocada mientras la hoja bajaba—, la hoja se cierra sin tocar
+   * el historial. Sin esto se quedaba flotando encima de una pantalla que ya
+   * no era la suya.
+   */
+  const rutaAnterior = useRef(ruta)
+  useEffect(() => {
+    if (rutaAnterior.current === ruta) return
+    rutaAnterior.current = ruta
+    if (hojaRef.current === null) return
+    tieneEntrada.current = false
+    if (temporizador.current === null || !cerrando) empezarCierre(false)
+  }, [ruta, cerrando, empezarCierre])
 
   useEffect(() => {
-    const alVolver = (ev: PopStateEvent) => {
-      // `history.state` es `any` por definición del DOM; se lee una sola marca.
-      const clave = (ev.state as Record<string, unknown> | null)?.[MARCA]
-      cerrandoPorHistoria.current = true
-      // `clave` se guardó con `pushState` desde `abrir(clave: ClaveHoja)`, así que
-      // si es una cadena, es una de las claves de hoja.
-      if (typeof clave === 'string') {
-        cancelarTemporizador()
-        setCerrando(false)
-        fijarHoja(clave as ClaveHoja)
-      } else if (hojaRef.current !== null) {
-        // El historial ya se movió —esto es la respuesta a ese cambio—,
-        // así que el cierre no vuelve a tocarlo.
-        empezarCierre(false)
+    const alVolver = () => {
+      if (esperandoVuelta.current) {
+        // Es el `back()` del propio cierre: la hoja ya se fue.
+        esperandoVuelta.current = false
+        correrDespues()
+        return
       }
-      queueMicrotask(() => {
-        cerrandoPorHistoria.current = false
-      })
+      // Un atrás o adelante del vecino. **Nunca reabre una hoja**: una entrada
+      // marcada a la que se llega así es la huella de una hoja que ya se cerró
+      // (al navegar, al recargar), y reabrirla sacaba una hoja fantasma.
+      tieneEntrada.current = false
+      if (hojaRef.current !== null) empezarCierre(false)
     }
     window.addEventListener('popstate', alVolver)
     return () => window.removeEventListener('popstate', alVolver)
-  }, [cancelarTemporizador, empezarCierre, fijarHoja])
+  }, [empezarCierre, correrDespues])
 
   /**
    * Escape cierra, como en cualquier modal.
@@ -199,8 +341,8 @@ export function ProveedorHojas({ children }: { children: ReactNode }) {
   }, [hoja, cerrando, cerrar])
 
   const valor = useMemo(
-    () => ({ hoja, cerrando, dato, abrir, cerrar }),
-    [hoja, cerrando, dato, abrir, cerrar],
+    () => ({ hoja, cerrando, dato, abrir, cerrar, refrescar, navegar, soltar, recuerdo }),
+    [hoja, cerrando, dato, abrir, cerrar, refrescar, navegar, soltar],
   )
   return <ContextoHoja.Provider value={valor}>{children}</ContextoHoja.Provider>
 }

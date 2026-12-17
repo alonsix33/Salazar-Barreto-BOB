@@ -44,7 +44,7 @@ export function HojaAvisoOk() {
           </div>
         )}
         {estado === 'activado' && <p className="tipo-contexto text-gris aviso-ok-activado">{T.avisarmeListo}</p>}
-        <Boton onClick={cerrar}>Entendido</Boton>
+        <Boton onClick={() => cerrar()}>Entendido</Boton>
       </div>
     </Hoja>
   )

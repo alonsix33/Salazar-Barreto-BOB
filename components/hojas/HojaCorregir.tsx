@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
 import { COPYS } from '@/lib/copys'
 import { DPTOS } from '@/lib/calculo/constantes'
 import { huellaDeExtras } from '@/lib/calculo/extras'
@@ -296,7 +295,7 @@ function Pantallas({
 }) {
   const { abrir } = useNumpad()
   const anunciar = useAnuncio()
-  const router = useRouter()
+  const { refrescar } = useHoja()
   const queryClient = useQueryClient()
   const envio = cambiosParaEnviar(datos, cambios)
   const hayCambios = Object.keys(envio).length > 0
@@ -330,7 +329,7 @@ function Pantallas({
     onSuccess: (h) => {
       anunciar(COPYS.anuncios.correccionHecha(h.cuotasQueCambiaron))
       onHecho(h)
-      router.refresh()
+      refrescar()
       void queryClient.invalidateQueries({ queryKey: ['admin'] })
       void queryClient.invalidateQueries({ queryKey: ['historial'] })
       void queryClient.invalidateQueries({ queryKey: ['mes'] })
@@ -853,7 +852,7 @@ function Hecha({ mes, hecha }: { mes: MesId; hecha: CorreccionHecha }) {
           <CifraGrande valor={hecha.totalMes} tamano="secundaria" sobreNoche className="publicado-total" />
         </section>
         <AvisarWhatsapp mensaje={COPYS.avisar.mensajeCorreccion(etiquetaMes(mes), urlApp())} />
-        <button type="button" onClick={cerrar} className="boton-texto publicado-volver">
+        <button type="button" onClick={() => cerrar()} className="boton-texto publicado-volver">
           {COPYS.cierre.volverAlPanel}
         </button>
       </div>

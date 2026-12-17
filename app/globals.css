@@ -562,8 +562,10 @@
    hoja sigue montada un instante más, para que cerrar se vea tan intencional
    como abrir y no como si la pantalla se hubiera cortado. */
 @keyframes hoja-baja {
+  /* Arranca de donde esté: arriba si se cerró con un toque, o donde la dejó el
+     dedo si se cerró arrastrando (`Hoja.tsx` pone `--hoja-desde`). */
   from {
-    transform: none;
+    transform: var(--hoja-desde);
   }
   to {
     transform: translateY(100%);
@@ -581,7 +583,7 @@
 
 @keyframes velo-sale {
   from {
-    opacity: 1;
+    opacity: var(--velo-desde);
   }
   to {
     opacity: 0;
@@ -592,8 +594,11 @@
   animation: subir var(--duracion-entrada) var(--ease-entrada) both;
 }
 
+/* `backwards` y no `both`: al terminar, la animación suelta el `transform`.
+   Con `both` se quedaba fijado en `none` para siempre y el arrastre —que mueve
+   la hoja con un `transform` en línea— no podía moverla. */
 @utility animar-hoja {
-  animation: hoja-sube var(--duracion-hoja) var(--ease-hoja) both;
+  animation: hoja-sube var(--duracion-hoja) var(--ease-hoja) backwards;
 }
 
 @utility animar-hoja-cerrar {
@@ -609,7 +614,7 @@
 }
 
 @utility animar-velo {
-  animation: velo-entra var(--duracion-hoja) var(--ease-hoja) both;
+  animation: velo-entra var(--duracion-hoja) var(--ease-hoja) backwards;
 }
 
 @utility animar-velo-cerrar {
@@ -642,6 +647,10 @@
 .marco-app {
   position: relative;
   overflow: hidden;
+  /* `clip` y no solo `hidden`: un contenedor `hidden` se puede desplazar por
+     programa, y un `focus()` sobre algo fuera de vista lo desplazaba entero
+     (la app subía y bajaba al abrir una hoja). `clip` no se desplaza nunca. */
+  overflow: clip;
   background: var(--color-crema);
   /*
    * Fluido de teléfono a iPad Mini vertical, sin salto: el ancho real es el
@@ -860,6 +869,8 @@
    ══════════════════════════════════════════════════════════════════════════ */
 
 .velo {
+  /* Desde qué opacidad sale al cerrar; `Hoja.tsx` la cambia si se arrastró. */
+  --velo-desde: 1;
   position: absolute;
   inset: 0;
   background: var(--color-velo);
@@ -870,6 +881,8 @@
 }
 
 .hoja {
+  /* Desde dónde baja al cerrar; `Hoja.tsx` la cambia si se arrastró. */
+  --hoja-desde: none;
   position: absolute;
   left: 0;
   right: 0;
@@ -880,7 +893,10 @@
   box-shadow: var(--shadow-hoja);
   z-index: 21;
   overflow-y: auto;
-  overscroll-behavior: contain;
+  /* `none` y no `contain`: `contain` deja el rebote de iOS, y ese rebote era
+     el contenido moviéndose «como una ventana dentro de la hoja». Bajar la
+     hoja desde arriba lo hace el arrastre de `Hoja.tsx`. */
+  overscroll-behavior-y: none;
 }
 
 .hoja-completa {
@@ -902,8 +918,29 @@
   overflow: hidden;
 }
 
+/* Mide lo que su contenido y, si no cabe, llega hasta arriba y se desplaza. */
 .hoja-alta {
+  max-height: calc(100% - var(--top) - 6px);
+}
+
+/* El cierre del mes: alto fijo, para no saltar de tamaño entre pasos. */
+.hoja-llena {
   top: calc(var(--top) + 6px);
+}
+
+/* Mientras el dedo arrastra la hoja: sigue al dedo sin retraso. Se quita la
+   animación de entrada por si el dedo llega antes de que termine. */
+.hoja-arrastrando {
+  transition: none;
+  animation: none;
+}
+
+/* Al soltar sin cerrar, o al crecer el contenido: vuelve a su sitio con la
+   misma curva con que entró. */
+.hoja-volviendo {
+  transition:
+    transform var(--duracion-hoja) var(--ease-hoja),
+    opacity var(--duracion-hoja) var(--ease-hoja);
 }
 
 .hoja-media {
@@ -928,6 +965,9 @@
   margin: 0;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  /* El dedo sobre el asa arrastra la hoja; el navegador no debe desplazar
+     nada por su cuenta. */
+  touch-action: none;
 }
 
 .asa-contenedor:focus-visible {
@@ -946,7 +986,9 @@
 
 /* El interior de una hoja normal. */
 .hoja-cuerpo {
-  padding: 20px var(--spacing-pantalla) 34px;
+  /* Abajo suma el área segura (`--bot`): en un iPhone con barra de inicio, el
+     último botón de la hoja quedaba encima de esa barra. */
+  padding: 20px var(--spacing-pantalla) calc(16px + var(--bot));
 }
 
 /* ══════════════════════════════════════════════════════════════════════════

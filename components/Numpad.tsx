@@ -73,6 +73,19 @@ export function ProveedorNumpad({ children }: { children: ReactNode }) {
     setValor(p.valorInicial != null ? String(p.valorInicial) : '')
   }, [])
 
+  /**
+   * El atrás del sistema (Android, Safari en el navegador) cierra la hoja de
+   * debajo; el teclado tiene que irse con ella. Antes se quedaba solo en
+   * pantalla, sin hoja detrás y sin un dato al que pertenecer.
+   */
+  const abierto = peticion !== null
+  useEffect(() => {
+    if (!abierto) return
+    const alVolver = () => setPeticion(null)
+    window.addEventListener('popstate', alVolver)
+    return () => window.removeEventListener('popstate', alVolver)
+  }, [abierto])
+
   const valorCtx = useMemo(() => ({ abrir, abierto: peticion !== null }), [abrir, peticion])
 
   return (

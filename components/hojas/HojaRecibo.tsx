@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { EnlaceHoja } from './EnlaceHoja'
 import { useState } from 'react'
 import { dpto as infoDe } from '@/lib/calculo/constantes'
 import { COPYS } from '@/lib/copys'
@@ -26,7 +26,7 @@ import { usarMes } from './usarMes'
  */
 export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
   const T = COPYS.recibo
-  const { abrir, cerrar } = useHoja()
+  const { abrir } = useHoja()
   const { data, isError } = usarMes(mes)
   const [copiada, setCopiada] = useState(false)
   const titulo = T.cabecera(etiquetaMes(mes), dpto)
@@ -124,9 +124,9 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
             {T.pagar}
           </button>
         )}
-        <Link href={`/edificio/${mes}`} onClick={cerrar} className="enlace-accion enlace-centro">
+        <EnlaceHoja href={`/edificio/${mes}`} className="enlace-accion enlace-centro">
           {T.verGastos(nombreMes(mes))} <span aria-hidden="true">→</span>
-        </Link>
+        </EnlaceHoja>
       </div>
     </Hoja>
   )

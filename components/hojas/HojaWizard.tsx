@@ -19,7 +19,7 @@ export function HojaWizard() {
 
   if (!mes) {
     return (
-      <Hoja titulo="Cerrar el mes" altura="alta">
+      <Hoja titulo="Cerrar el mes" altura="llena">
         <div className="hoja-cuerpo">
           <p className="tipo-cuerpo-menor text-gris">
             No hay ningún mes por cerrar. Si crees que sí, recarga la pantalla de administración.

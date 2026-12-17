@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import { EnlaceHoja } from './EnlaceHoja'
 import { dpto as infoDe } from '@/lib/calculo/constantes'
 import { COPYS } from '@/lib/copys'
 import type { DptoId } from '@/lib/calculo/tipos'
@@ -19,7 +19,7 @@ import { useHoja } from './Hojas'
  */
 export function HojaAjustes({ dpto }: { dpto: DptoId }) {
   const T = COPYS.ajustes
-  const { cerrar } = useHoja()
+  const { soltar } = useHoja()
   return (
     <Hoja titulo={COPYS.misPagos.ajustes}>
       <div className="hoja-cuerpo">
@@ -27,19 +27,21 @@ export function HojaAjustes({ dpto }: { dpto: DptoId }) {
         <p className="tipo-cuerpo text-gris hoja-intro">{infoDe(dpto).nombre}</p>
         <div className="tarjeta tarjeta-lista">
           <ActivarAvisos />
-          <form action={olvidarDepartamento}>
+          {/* La acción redirige a la bienvenida: la hoja suelta su entrada del
+              historial antes, para que «atrás» no la vuelva a abrir. */}
+          <form action={olvidarDepartamento} onSubmit={soltar}>
             <button type="submit" className="fila fila-toque">
               <span className="tipo-cuerpo-lista">{T.cambiar}</span>
               <Flecha />
             </button>
           </form>
-          <Link href="/admin" className="fila fila-toque" onClick={cerrar}>
+          <EnlaceHoja href="/admin" className="fila fila-toque">
             <span className="fila-texto">
               <span className="tipo-cuerpo-lista">{T.administrar}</span>
               <span className="tipo-contexto text-gris fila-detalle">{T.administrarNota}</span>
             </span>
             <Flecha />
-          </Link>
+          </EnlaceHoja>
         </div>
       </div>
     </Hoja>
