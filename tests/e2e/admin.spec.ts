@@ -166,7 +166,7 @@ test.describe('el panel de administración', () => {
     await page.context().addCookies([{ name: 'sb_dpto', value: '101', domain: 'localhost', path: '/' }])
     await page.goto('/')
     await expect(page.getByText('Falta una parte').first()).toBeVisible()
-    await expect(page.getByText(new RegExp(`Pusiste S/ ${cuota101.toFixed(2)}`))).toBeVisible()
+    await expect(page.getByText(new RegExp(`Pusiste S/\\s${cuota101.toFixed(2)}`))).toBeVisible()
   })
 
   /** Agregar un gasto fijo desde el panel: antes solo se podía apagar y encender. */
