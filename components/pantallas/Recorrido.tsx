@@ -128,7 +128,7 @@ export function Recorrido({ datos }: { datos: DatosRecorrido }) {
                 <div key={g.concepto} className="gasto">
                   <span className="gasto-fila">
                     <span className="tipo-cuerpo min-w-0 truncate">{g.concepto}</span>
-                    <span className="tipo-monto-fila shrink-0">S/ {fmt(g.monto)}</span>
+                    <span className="tipo-monto-fila shrink-0">S/&nbsp;{fmt(g.monto)}</span>
                   </span>
                   <span className="gasto-pista">
                     <span className="gasto-barra" style={{ ['--ancho-gasto' as string]: `${(g.monto / mayor) * 100}%` }} />

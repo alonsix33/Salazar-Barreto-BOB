@@ -361,7 +361,7 @@ async function redactar(
             ((c.lavado as number) > 0 ? `, más ${fmt(c.lavado as number)} m³ del lavado del carro.` : '.')
       return {
         texto: anterior
-          ? `En ${ultimo.nombreMes} te tocaron ${fmt(ultimo.m3)} m³ y en ${anterior.nombreMes} fueron ${fmt(anterior.m3)}, con un promedio del año de ${fmt(consumo.promedio as number)} m³.${desglose}`
+          ? `En ${ultimo.nombreMes} te tocaron ${fmt(ultimo.m3)} m³ y en ${anterior.nombreMes} fueron ${fmt(anterior.m3)} m³, con un promedio del año de ${fmt(consumo.promedio as number)} m³.${desglose}`
           : `En ${ultimo.nombreMes} te tocaron ${fmt(ultimo.m3)} m³, y es el primer mes cargado, así que todavía no hay con qué compararlo.${desglose}`,
         lleva: { hoja: 'agua', etiqueta: 'Ver mi consumo mes a mes' },
       }

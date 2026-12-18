@@ -81,7 +81,7 @@ const lista = (d: DatosMomento, k: string): string[] => (Array.isArray(d[k]) ? (
  */
 function anteriores(d: DatosMomento, unidad: string): string {
   const filas = (d.anteriores ?? []) as { mes: string; valor: number }[]
-  return filas.map((a) => `${a.mes} ${unidad === 'S/' ? `S/ ${fmt(a.valor)}` : a.valor}`).join(' y ')
+  return filas.map((a) => `${a.mes} ${unidad === 'S/' ? `S/ ${fmt(a.valor)}` : `${a.valor}${unidad ? ` ${unidad}` : ''}`}`).join(' y ')
 }
 
 export const MOMENTOS: Record<MomentoId, Momento> = {

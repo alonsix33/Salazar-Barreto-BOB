@@ -87,7 +87,7 @@ export function NuevoFijo({
               decimales: true,
               maxDecimales: 2,
               sufijo: 'S/',
-              ...(anual ? { ayuda: (v: number) => `Eso son S/ ${fmt(round2(v / 12))} al mes` } : {}),
+              ...(anual ? { ayuda: (v: number) => `Eso son S/\u00A0${fmt(round2(v / 12))} al mes` } : {}),
               onOk: (v) => guardar(v),
             })
           }

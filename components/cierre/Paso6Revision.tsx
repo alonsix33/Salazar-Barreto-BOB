@@ -119,7 +119,7 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
           <p className="tipo-titulo-seccion revision-bloqueo-titulo">
             {c.motivosSanidad.length > 0
               ? c.motivosSanidad[0]
-              : `Las tres líneas no suman el total: faltan S/ ${fmt(Math.abs(c.sumaCuotas + c.montoComun + c.totalCreditos - c.totalMes))}. Revisa antes de publicar.`}
+              : `Las tres líneas no suman el total: faltan S/\u00A0${fmt(Math.abs(c.sumaCuotas + c.montoComun + c.totalCreditos - c.totalMes))}. Revisa antes de publicar.`}
           </p>
           {c.motivosSanidad.length > 1 && (
             <ul className="cuadre-motivos">
@@ -187,7 +187,7 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
                     sube, verde si baja. El cambio de un céntimo no se pinta. */}
                 {dif != null && Math.abs(dif) >= 0.01 && (
                   <span className={`tipo-mono-etiqueta lectura-consumo ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
-                    {dif > 0 ? '+ S/ ' : '− S/ '}
+                    {dif > 0 ? '+ S/\u00A0' : '− S/\u00A0'}
                     {fmt(Math.abs(dif))}
                   </span>
                 )}

@@ -41,13 +41,13 @@ export function HojaGastos({ mes }: { mes: MesId }) {
                 {g.porConfirmar || g.monto === null ? (
                   <span className="tipo-cuerpo-enlace text-terra-texto">{T.porConfirmar}</span>
                 ) : (
-                  <span className="tipo-monto-fila">S/ {fmt(g.monto)}</span>
+                  <span className="tipo-monto-fila">S/&nbsp;{fmt(g.monto)}</span>
                 )}
               </li>
             ))}
             <li className="fila fila-total">
               <span className="tipo-cuerpo-destacado-medio">{T.total}</span>
-              <span className="tipo-monto-destacado">S/ {fmt(r.totalMes)}</span>
+              <span className="tipo-monto-destacado">S/&nbsp;{fmt(r.totalMes)}</span>
             </li>
           </ul>
         )}

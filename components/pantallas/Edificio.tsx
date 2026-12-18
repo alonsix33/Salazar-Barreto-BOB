@@ -136,7 +136,7 @@ export function Edificio({
               <li key={g.concepto} className="gasto">
                 <span className="gasto-fila">
                   <span className="tipo-cuerpo min-w-0 truncate">{g.concepto}</span>
-                  <span className="tipo-monto-fila shrink-0">S/ {fmt(g.monto)}</span>
+                  <span className="tipo-monto-fila shrink-0">S/&nbsp;{fmt(g.monto)}</span>
                 </span>
                 <span className="gasto-pista" aria-hidden="true">
                   <span
@@ -196,11 +196,11 @@ export function Edificio({
           <dl className="edificio-cuenta">
             <div className="fila">
               <dt className="tipo-cuerpo">{T.entro}</dt>
-              <dd className="tipo-monto-fila text-verde-oscuro">+ S/ {fmt(saldo?.recibido ?? 0)}</dd>
+              <dd className="tipo-monto-fila text-verde-oscuro">+ S/&nbsp;{fmt(saldo?.recibido ?? 0)}</dd>
             </div>
             <div className="fila">
               <dt className="tipo-cuerpo">{T.salio}</dt>
-              <dd className="tipo-monto-fila">− S/ {fmt(saldo?.gastado ?? 0)}</dd>
+              <dd className="tipo-monto-fila">− S/&nbsp;{fmt(saldo?.gastado ?? 0)}</dd>
             </div>
           </dl>
         </section>

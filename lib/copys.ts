@@ -86,8 +86,8 @@ export const COPYS = {
     pagar: 'Pagar mi cuota',
     pagarLoQueFalta: 'Pagar lo que falta',
     mantenimiento: 'Mantenimiento del edificio',
-    tuAgua: (m3: number) => `Tu agua · ${fmt(m3)} m³`,
-    lavado: (m3: number) => `Incluye ${fmt(m3)} m³ del lavado de vehículo.`,
+    tuAgua: (m3: number) => `Tu agua · ${fmt(m3)}\u00A0m³`,
+    lavado: (m3: number) => `Incluye ${fmt(m3)}\u00A0m³ del lavado de vehículo.`,
     credito: 'Descuento de este mes',
     saldoAFavor: 'Saldo a favor',
     deAntes: 'De otros meses pendientes',
@@ -95,7 +95,7 @@ export const COPYS = {
     cubierta: 'Tu saldo a favor cubre esta cuota. No hace falta transferir.',
     porQue: '¿Por qué este monto?',
     alDia: 'Estás al día.',
-    pagaste: (monto: string, fecha: string) => `Pagaste S/ ${monto} · confirmado el ${fecha}`,
+    pagaste: (monto: string, fecha: string) => `Pagaste S/\u00A0${monto} · confirmado el ${fecha}`,
     verConstancia: 'Ver mi constancia',
     sinCobro: 'Nada que pagar.',
     sinCobroNota: 'Este mes tu cuota quedó en cero.',
@@ -105,8 +105,8 @@ export const COPYS = {
     // Si lo de más de otros meses cubre una parte, se dice: así la cuenta cuadra a la vista.
     faltaParte: (puso: string, cuota: string, falta: string, cubre: string | null) =>
       cubre === null
-        ? `Pusiste S/ ${puso} de S/ ${cuota}. Te faltan S/ ${falta}.`
-        : `Pusiste S/ ${puso} de S/ ${cuota} y lo que tenías a favor cubre S/ ${cubre}. Te faltan S/ ${falta}.`,
+        ? `Pusiste S/\u00A0${puso} de S/\u00A0${cuota}. Te faltan S/\u00A0${falta}.`
+        : `Pusiste S/\u00A0${puso} de S/\u00A0${cuota} y lo que tenías a favor cubre S/\u00A0${cubre}. Te faltan S/\u00A0${falta}.`,
     proximo: (mes: string) => `${mes} se publica cuando cierre el mes`,
     proximoNota: 'Te avisamos apenas salga tu cuota.',
   },
@@ -131,7 +131,7 @@ export const COPYS = {
     primerMes: 'Es tu primer mes publicado',
     primerMesNota: 'Desde el próximo te contamos qué cambió.',
     tuAgua: 'Tu agua',
-    m3: (m3: number) => `${fmt(m3)} m³`,
+    m3: (m3: number) => `${fmt(m3)}\u00A0m³`,
     aguaIgual: 'Parecido a tu promedio.',
     aguaMenos: 'Un poco menos que tu promedio.',
     aguaMas: 'Un poco más que tu promedio.',
@@ -145,8 +145,8 @@ export const COPYS = {
     enRevision: (n: number) =>
       n === 1 ? 'Uno espera confirmación.' : `${capital(EN_LETRAS[n] ?? String(n))} esperan confirmación.`,
     laCuenta: 'La cuenta del edificio',
-    subio: (monto: string) => `Este mes subió S/ ${monto}.`,
-    bajo: (monto: string) => `Este mes bajó S/ ${monto}.`,
+    subio: (monto: string) => `Este mes subió S/\u00A0${monto}.`,
+    bajo: (monto: string) => `Este mes bajó S/\u00A0${monto}.`,
     igual: 'Este mes quedó igual.',
     graficoAgua: 'Tu consumo de agua de los últimos meses',
     graficoPagos: 'Cuántos departamentos ya pagaron',
@@ -159,8 +159,8 @@ export const COPYS = {
     vista: 'Cómo ver el edificio',
     meses: 'Elegir mes',
     costo: 'Mantener el edificio costó',
-    menosQue: (monto: string, mes: string) => `S/ ${monto} menos que en ${mes}`,
-    masQue: (monto: string, mes: string) => `S/ ${monto} más que en ${mes}`,
+    menosQue: (monto: string, mes: string) => `S/\u00A0${monto} menos que en ${mes}`,
+    masQue: (monto: string, mes: string) => `S/\u00A0${monto} más que en ${mes}`,
     igualQue: (mes: string) => `Igual que en ${mes}`,
     sinComparar: 'Es el primer mes publicado',
     quienPago: 'Quién ya pagó',
@@ -171,12 +171,12 @@ export const COPYS = {
     cuantosGastos: (n: number) => (n === 1 ? '1 gasto' : `${n} gastos`),
     verGastos: (n: number) => (n === 1 ? 'Ver el gasto' : `Ver los ${n} gastos`),
     elAgua: 'El agua',
-    recibo: (m3: number) => `El recibo llegó por ${m3} m³`,
-    deAgua: (monto: string) => `S/ ${monto} de agua`,
+    recibo: (m3: number) => `El recibo llegó por ${m3}\u00A0m³`,
+    deAgua: (monto: string) => `S/\u00A0${monto} de agua`,
     aguaNormal: (comun: string) =>
-      `Cada departamento paga lo que marcó su medidor. Lo que no pasa por ningún medidor (${comun} m³ de áreas comunes) se reparte entre los siete.`,
+      `Cada departamento paga lo que marcó su medidor. Lo que no pasa por ningún medidor (${comun}\u00A0m³ de áreas comunes) se reparte entre los siete.`,
     aguaConLavado: (comun: string, lavado: string) =>
-      `Cada departamento paga lo que marcó su medidor. Del resto, ${lavado} m³ son del lavado de vehículo y ${comun} m³ de áreas comunes, que se reparten entre los siete.`,
+      `Cada departamento paga lo que marcó su medidor. Del resto, ${lavado}\u00A0m³ son del lavado de vehículo y ${comun}\u00A0m³ de áreas comunes, que se reparten entre los siete.`,
     aguaAjustada:
       'Este mes los medidores marcaron más que el recibo, así que el agua de cada uno se ajustó para que la suma dé exactamente lo facturado.',
     verCalculoAgua: 'Ver el cálculo del agua',
@@ -191,12 +191,12 @@ export const COPYS = {
     pocaHistoria: 'Con dos meses publicados aparece la curva.',
     // Todo el año
     costoDelAnio: (anio: string) => `Costo de mantener el edificio · ${anio}`,
-    promedio: (monto: string) => `S/ ${monto} al mes, en promedio`,
+    promedio: (monto: string) => `S/\u00A0${monto} al mes, en promedio`,
     masCaro: (mes: string) => `${mes} fue el mes más caro del año.`,
     unSoloMes: 'Con más meses publicados se podrá comparar.',
     graficoCosto: 'Costo del edificio mes a mes',
     aguaDelAnio: 'Agua del edificio',
-    aguaPromedio: (m3: string) => `${m3} m³ al mes, en promedio`,
+    aguaPromedio: (m3: string) => `${m3}\u00A0m³ al mes, en promedio`,
     aguaMasAlta: (mes: string) => `${mes} fue el mes de más agua.`,
     graficoAguaAnio: 'Agua del edificio mes a mes',
     mesAMes: 'Mes a mes',
@@ -217,25 +217,25 @@ export const COPYS = {
   reparto: {
     titulo: 'Cómo se repartió',
     nota: 'El mantenimiento se reparte según el tamaño de cada departamento. El agua, según lo que marcó cada medidor.',
-    fila: (mant: string, agua: string) => `mant. S/ ${mant} + agua S/ ${agua}`,
-    conDescuento: (credito: string) => ` − descuento S/ ${credito}`,
+    fila: (mant: string, agua: string) => `mant. S/\u00A0${mant} + agua S/\u00A0${agua}`,
+    conDescuento: (credito: string) => ` − descuento S/\u00A0${credito}`,
     losSiete: 'Los siete',
     redondeo: (centimos: number, sobra: boolean) =>
       `Entre los siete suma ${centimos === 1 ? 'un céntimo' : `${centimos} céntimos`} ${sobra ? 'más' : 'menos'} que el total por el redondeo.`,
-    descuentos: (monto: string) => `La diferencia con el total son S/ ${monto} de descuentos de este mes.`,
+    descuentos: (monto: string) => `La diferencia con el total son S/\u00A0${monto} de descuentos de este mes.`,
   },
 
   misPagos: {
     titulo: 'Mis pagos',
     ajustes: 'Ajustes',
     mesAMes: 'Tu cuota, mes a mes',
-    enMes: (monto: string, mes: string) => `S/ ${monto} en ${mes}`,
+    enMes: (monto: string, mes: string) => `S/\u00A0${monto} en ${mes}`,
     llevas: (anio: number, monto: string, alDia: number, de: number) =>
-      `En ${anio} llevas pagado S/ ${monto} · ${alDia} de ${de} ${de === 1 ? 'mes' : 'meses'}.`,
+      `En ${anio} llevas pagado S/\u00A0${monto} · ${alDia} de ${de} ${de === 1 ? 'mes' : 'meses'}.`,
     graficoCuota: 'Tu cuota mes a mes',
     tuAgua: 'Tu agua',
-    esteMes: (m3: number) => `${fmt(m3)} m³ este mes`,
-    promedio: (m3: string) => `Tu promedio del año es ${m3} m³.`,
+    esteMes: (m3: number) => `${fmt(m3)}\u00A0m³ este mes`,
+    promedio: (m3: string) => `Tu promedio del año es ${m3}\u00A0m³.`,
     masAlto: (mes: string) => ` ${mes} fue tu mes más alto.`,
     verLecturas: 'Ver mis lecturas',
     graficoAgua: 'Tu agua mes a mes',
@@ -264,16 +264,16 @@ export const COPYS = {
     cargando: 'Cargando…',
     noSePudo: 'No se pudo cargar. Revisa la conexión y vuelve a intentarlo.',
     vacio: 'Todavía no hay meses publicados. Aquí van a aparecer en cuanto se cierre el primero.',
-    m3: (m3: string) => `${m3} m³`,
+    m3: (m3: string) => `${m3}\u00A0m³`,
     /** El detalle de la hoja del agua: solo lo que se pagó de agua, en soles. */
-    aguaEnSoles: (soles: string) => `S/ ${soles} de agua`,
+    aguaEnSoles: (soles: string) => `S/\u00A0${soles} de agua`,
     /** El monto de la fila en la hoja de pagos: la cuota del mes. */
-    soles: (soles: string) => `S/ ${soles}`,
+    soles: (soles: string) => `S/\u00A0${soles}`,
     avisoEl: (fecha: string) => `Avisaste el ${fecha}`,
     pagasteYFalta: (pagado: string, falta: string, cubre: string | null) =>
       cubre === null
-        ? `Pagaste S/ ${pagado} · te faltan S/ ${falta}`
-        : `Pagaste S/ ${pagado} · tu saldo a favor cubre S/ ${cubre} · te faltan S/ ${falta}`,
+        ? `Pagaste S/\u00A0${pagado} · te faltan S/\u00A0${falta}`
+        : `Pagaste S/\u00A0${pagado} · tu saldo a favor cubre S/\u00A0${cubre} · te faltan S/\u00A0${falta}`,
     confirmado: (fecha: string, op: string) => `Pagado · ${fecha} · op. ${op}`,
     pendiente: 'Pendiente',
   },
@@ -288,7 +288,7 @@ export const COPYS = {
     verGastos: (mes: string) => `Ver los gastos de ${mes}`,
     pagar: 'Pagar este mes',
     constancia: (d: { edificio: string; dpto: string; mes: string; monto: string; fecha: string; op: string | null }) =>
-      `${d.edificio} · Depa ${d.dpto}\nCuota de ${d.mes}: S/ ${d.monto}\nPago confirmado el ${d.fecha}${d.op ? ` · operación ${d.op}` : ''}`,
+      `${d.edificio} · Depa ${d.dpto}\nCuota de ${d.mes}: S/\u00A0${d.monto}\nPago confirmado el ${d.fecha}${d.op ? ` · operación ${d.op}` : ''}`,
     noCargo: 'No pudimos cargar este mes. Revisa tu conexión y vuelve a intentarlo.',
     cargando: 'Cargando…',
   },
@@ -331,7 +331,7 @@ export const COPYS = {
     yaTransferi: 'Ya transferí',
     avisa: 'Avísale al edificio',
     avisaNota: 'Con tu aviso el mes deja de figurar como pendiente. Quien administra lo confirma contra el estado de cuenta.',
-    resumen: (monto: string, mes: string) => `Transferiste S/ ${monto} por ${mes}`,
+    resumen: (monto: string, mes: string) => `Transferiste S/\u00A0${monto} por ${mes}`,
     avisar: 'Avisar que ya pagué',
     avisando: 'Avisando…',
     volver: 'Volver a los datos',
@@ -346,7 +346,7 @@ export const COPYS = {
     siguiente: 'Siguiente',
     empezar: 'Empezar',
     paso: (n: number) => `Paso ${n} de 3`,
-    teToca: (monto: string) => `Te toca transferir S/ ${monto}`,
+    teToca: (monto: string) => `Te toca transferir S/\u00A0${monto}`,
     avisosTitulo: '¿Te avisamos cuando salga tu cuota?',
     avisosTexto: 'Un aviso al mes, y otro cuando se confirme tu pago. Nada más.',
     avisos: ['Sale tu cuota del mes', 'Se confirma tu pago'],
@@ -402,10 +402,10 @@ export const COPYS = {
     comoSeCalculo: '¿Cómo se calculó?',
     yaPague: 'Ya pagué',
     mantenimiento: 'Mantenimiento',
-    consumoAgua: (m3: number) => `Consumo de agua · ${fmt(m3)} m³`,
+    consumoAgua: (m3: number) => `Consumo de agua · ${fmt(m3)}\u00A0m³`,
     /** El 1.50 viene del cálculo. Si el admin lo cambia a 3, la frase dice 3.00. */
     incluyeLavado: (m3: number) =>
-      `Incluye ${fmt(m3)} m³ del lavado de vehículo, que salen del caño común.`,
+      `Incluye ${fmt(m3)}\u00A0m³ del lavado de vehículo, que salen del caño común.`,
     los7: 'Los 7 este mes',
     grupoAlDia: 'Al día',
     grupoAvisaron: 'Avisaron, falta confirmar',
@@ -427,7 +427,7 @@ export const COPYS = {
     } satisfies Record<EstadoCuota, string>,
     tuDepartamento: 'Tu departamento',
     enQueSeGasto: 'En qué se gastó',
-    facturaAguaCon: (m3: number) => `Factura de agua · ${m3} m³`,
+    facturaAguaCon: (m3: number) => `Factura de agua · ${m3}\u00A0m³`,
     restoGastos: (n: number) => `+ ${n} gastos más · total del mes`,
     laCuenta: 'La cuenta',
     recibido: 'Recibido',
@@ -454,8 +454,8 @@ export const COPYS = {
       grupos.map((g) => `${g.cuantos} ${COPYS.inicio.leyenda[g.estado].toLowerCase()}`).join(', '),
     notaSaldo: (delta: number) =>
       delta < 0
-        ? `acumulado de la cuenta conjunta · este mes bajó S/ ${fmt(Math.abs(delta))}`
-        : `acumulado de la cuenta conjunta · este mes subió S/ ${fmt(delta)}`,
+        ? `acumulado de la cuenta conjunta · este mes bajó S/\u00A0${fmt(Math.abs(delta))}`
+        : `acumulado de la cuenta conjunta · este mes subió S/\u00A0${fmt(delta)}`,
     sparklineCorta: 'La curva aparece con el tercer mes',
     detalleSinRegistrar: 'Aún no hay un pago asociado a este mes.',
     /** Cuota en cero: no es que falte el pago, es que no había nada que pagar. */
@@ -470,7 +470,7 @@ export const COPYS = {
      * que la cuenta se pueda hacer de cabeza, en suave y sin «deuda».
      */
     detalleFaltaParte: (puso: number, cuota: number) =>
-      `Pagaste S/ ${fmt(puso)} de tus S/ ${fmt(cuota)}. Te faltan S/ ${fmt(round2(cuota - puso))}, que se suman a lo que te toca poner.`,
+      `Pagaste S/\u00A0${fmt(puso)} de tus S/\u00A0${fmt(cuota)}. Te faltan S/\u00A0${fmt(round2(cuota - puso))}, que se suman a lo que te toca poner.`,
     detalleAlDia: (fecha: string, op: string) => `Pagado el ${fecha} · op. ${op}`,
   },
 
@@ -480,14 +480,14 @@ export const COPYS = {
     costoTotal: 'Costó mantener el edificio',
     comparacion: (diferencia: number) =>
       diferencia >= 0
-        ? `S/ ${fmt(diferencia)} más que el mes pasado`
-        : `S/ ${fmt(Math.abs(diferencia))} menos que el mes pasado`,
+        ? `S/\u00A0${fmt(diferencia)} más que el mes pasado`
+        : `S/\u00A0${fmt(Math.abs(diferencia))} menos que el mes pasado`,
     sinComparacion: 'repartido entre los siete según metraje',
     consumoPorDpto: 'Consumo de agua por dpto · m³',
     aguaSedapal: 'Agua SEDAPAL',
     m3DelEdificio: 'm³ del edificio',
     facturaAgua: 'Factura de agua',
-    notaComun: (m3: number) => `${fmt(m3)} m³ del área común`,
+    notaComun: (m3: number) => `${fmt(m3)}\u00A0m³ del área común`,
     notaComunAjustado: 'los medidores midieron de más',
     verCalculo: 'Ver el cálculo completo →',
     gastosDe: (mes: string) => `Gastos de ${mes}`,
@@ -496,17 +496,17 @@ export const COPYS = {
     total: 'Total',
     las7Cuotas: 'Las 7 cuotas',
     desglose: (mantenimiento: number, agua: number) =>
-      `mant. S/ ${fmt(mantenimiento)} + agua S/ ${fmt(agua)}`,
+      `mant. S/\u00A0${fmt(mantenimiento)} + agua S/\u00A0${fmt(agua)}`,
     pagosRecibidos: 'Pagos recibidos',
     sinPagos: 'Todavía no hay pagos confirmados de este mes.',
     detallePago: (fecha: string, op: string) => `${fecha} · op. ${op}`,
     /** `01` §3.4: en la interfaz esto nunca se llama "ajustado" ni "Ruta A/B". */
     explicaNormalConLavado: (medidores: number, sedapal: number, lavado: number, comun: number) =>
-      `Los medidores sumaron ${fmt(medidores)} m³ y SEDAPAL facturó ${sedapal}. De la diferencia, ${fmt(lavado)} m³ son el lavado del 401; los ${fmt(comun)} m³ restantes son área común y se reparten entre los siete.`,
+      `Los medidores sumaron ${fmt(medidores)}\u00A0m³ y SEDAPAL facturó ${sedapal}. De la diferencia, ${fmt(lavado)}\u00A0m³ son el lavado del 401; los ${fmt(comun)}\u00A0m³ restantes son área común y se reparten entre los siete.`,
     explicaNormalSinLavado: (medidores: number, sedapal: number, comun: number) =>
-      `Los medidores sumaron ${fmt(medidores)} m³ y SEDAPAL facturó ${sedapal}. La diferencia, ${fmt(comun)} m³, se cobra como área común.`,
+      `Los medidores sumaron ${fmt(medidores)}\u00A0m³ y SEDAPAL facturó ${sedapal}. La diferencia, ${fmt(comun)}\u00A0m³, se cobra como área común.`,
     explicaAjustado: (medidores: number, sedapal: number) =>
-      `Los medidores sumaron ${fmt(medidores)} m³ y SEDAPAL facturó ${sedapal}. Como no se puede cobrar más de lo que llegó en el recibo, a cada uno se le descontó la misma proporción.`,
+      `Los medidores sumaron ${fmt(medidores)}\u00A0m³ y SEDAPAL facturó ${sedapal}. Como no se puede cobrar más de lo que llegó en el recibo, a cada uno se le descontó la misma proporción.`,
   },
 
   // ── P3 · Mi departamento ───────────────────────────────────────────────
@@ -645,16 +645,16 @@ export const COPYS = {
    * entra en medio de una frase: va detrás de dos puntos, tal cual.
    */
   cambio: {
-    mas: (monto: string, mes: string) => `Pagas S/ ${monto} más que en ${mes}`,
-    menos: (monto: string, mes: string) => `Pagas S/ ${monto} menos que en ${mes}`,
+    mas: (monto: string, mes: string) => `Pagas S/\u00A0${monto} más que en ${mes}`,
+    menos: (monto: string, mes: string) => `Pagas S/\u00A0${monto} menos que en ${mes}`,
     casiIgual: (mes: string) => `Pagas casi lo mismo que en ${mes}`,
-    masCorto: (monto: string) => `Pagas S/ ${monto} más`,
-    menosCorto: (monto: string) => `Pagas S/ ${monto} menos`,
+    masCorto: (monto: string) => `Pagas S/\u00A0${monto} más`,
+    menosCorto: (monto: string) => `Pagas S/\u00A0${monto} menos`,
     casiIgualCorto: 'Pagas casi lo mismo',
     igualCorto: 'Pagas lo mismo',
     igual: (mes: string) => `Pagas lo mismo que en ${mes}`,
     cubierto: 'Este mes no pagas nada',
-    cubiertoMotivo: (monto: string) => `Tu saldo a favor cubre toda la cuota (S/ ${monto}).`,
+    cubiertoMotivo: (monto: string) => `Tu saldo a favor cubre toda la cuota (S/\u00A0${monto}).`,
     vuelve: 'Este mes vuelves a pagar tu cuota',
     vuelveMotivo: (mes: string) => `En ${mes} no pagaste porque tenías saldo a favor.`,
     nadaCambio: 'No cambió nada en tu cuota.',
@@ -680,18 +680,18 @@ export const COPYS = {
     entreTodos: 'entre los siete',
     entreAlgunos: (cuantos: string) => `entre los ${cuantos} que lo pagan`,
     enPartesIguales: (entre: string) => `en partes iguales ${entre}`,
-    detalleNuevo: (monto: string, entre: string) => `Gasto nuevo de este mes: S/ ${monto} ${entre}.`,
-    detalleConfirmado: (monto: string, entre: string) => `Ya se confirmó el monto: S/ ${monto} ${entre}.`,
-    detalleYaNo: (mes: string, monto: string, entre: string) => `Solo en ${mes}: S/ ${monto} ${entre}.`,
-    detalleMonto: (ahora: string, mes: string, antes: string) => `S/ ${ahora} este mes; en ${mes}, S/ ${antes}.`,
-    detalleM3: (ahora: string, mes: string, antes: string) => `${ahora} m³ este mes; en ${mes}, ${antes} m³.`,
-    detalleComunSinCobroAhora: (mes: string, antes: string) => `Este mes no se cobró; en ${mes}, ${antes} m³.`,
-    detalleComunSinCobroAntes: (ahora: string, mes: string) => `${ahora} m³ este mes; en ${mes} no se cobró.`,
-    detalleTuAgua: (ahora: string, mes: string, antes: string) => `Gastaste ${ahora} m³; en ${mes}, ${antes} m³.`,
-    detalleTuAguaIgual: (m3: string, mas: boolean) => `Gastaste lo mismo (${m3} m³), pero el m³ costó ${mas ? 'más' : 'menos'}.`,
-    detalleSaldoLosDos: (ahora: string, mes: string, antes: string) => `Se descontó S/ ${ahora}; en ${mes}, S/ ${antes}.`,
-    detalleSaldoAhora: (monto: string) => `Se descontó S/ ${monto} que tenías a favor.`,
-    detalleSaldoAntes: (mes: string, monto: string) => `En ${mes} se te descontó S/ ${monto}; este mes ya no.`,
+    detalleNuevo: (monto: string, entre: string) => `Gasto nuevo de este mes: S/\u00A0${monto} ${entre}.`,
+    detalleConfirmado: (monto: string, entre: string) => `Ya se confirmó el monto: S/\u00A0${monto} ${entre}.`,
+    detalleYaNo: (mes: string, monto: string, entre: string) => `Solo en ${mes}: S/\u00A0${monto} ${entre}.`,
+    detalleMonto: (ahora: string, mes: string, antes: string) => `S/\u00A0${ahora} este mes; en ${mes}, S/\u00A0${antes}.`,
+    detalleM3: (ahora: string, mes: string, antes: string) => `${ahora}\u00A0m³ este mes; en ${mes}, ${antes}\u00A0m³.`,
+    detalleComunSinCobroAhora: (mes: string, antes: string) => `Este mes no se cobró; en ${mes}, ${antes}\u00A0m³.`,
+    detalleComunSinCobroAntes: (ahora: string, mes: string) => `${ahora}\u00A0m³ este mes; en ${mes} no se cobró.`,
+    detalleTuAgua: (ahora: string, mes: string, antes: string) => `Gastaste ${ahora}\u00A0m³; en ${mes}, ${antes}\u00A0m³.`,
+    detalleTuAguaIgual: (m3: string, mas: boolean) => `Gastaste lo mismo (${m3}\u00A0m³), pero el m³ costó ${mas ? 'más' : 'menos'}.`,
+    detalleSaldoLosDos: (ahora: string, mes: string, antes: string) => `Se descontó S/\u00A0${ahora}; en ${mes}, S/\u00A0${antes}.`,
+    detalleSaldoAhora: (monto: string) => `Se descontó S/\u00A0${monto} que tenías a favor.`,
+    detalleSaldoAntes: (mes: string, monto: string) => `En ${mes} se te descontó S/\u00A0${monto}; este mes ya no.`,
     menores: 'Otros cambios pequeños',
     enLetras: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete'],
   },
@@ -712,12 +712,12 @@ export const COPYS = {
      * contestada.
      */
     apertura: {
-      sinRegistrar: (mes: string, monto: string) => `Tu cuota de ${mes} es S/ ${monto} y todavía no hay pago tuyo registrado.`,
+      sinRegistrar: (mes: string, monto: string) => `Tu cuota de ${mes} es S/\u00A0${monto} y todavía no hay pago tuyo registrado.`,
       conSaldo: (mes: string, cuota: string, toca: string) =>
-        `Tu cuota de ${mes} es S/ ${cuota}. Como tienes saldo a favor, te toca transferir S/ ${toca}.`,
-      enVerificacion: (mes: string, monto: string) => `Ya avisaste tu pago de ${mes}, S/ ${monto}. Falta que lo confirmen contra el banco.`,
-      alDia: (mes: string, monto: string) => `Tu cuota de ${mes}, S/ ${monto}, ya está pagada y confirmada.`,
-      faltaParte: (mes: string, monto: string) => `De tu cuota de ${mes}, S/ ${monto}, entró una parte y falta el resto.`,
+        `Tu cuota de ${mes} es S/\u00A0${cuota}. Como tienes saldo a favor, te toca transferir S/\u00A0${toca}.`,
+      enVerificacion: (mes: string, monto: string) => `Ya avisaste tu pago de ${mes}, S/\u00A0${monto}. Falta que lo confirmen contra el banco.`,
+      alDia: (mes: string, monto: string) => `Tu cuota de ${mes}, S/\u00A0${monto}, ya está pagada y confirmada.`,
+      faltaParte: (mes: string, monto: string) => `De tu cuota de ${mes}, S/\u00A0${monto}, entró una parte y falta el resto.`,
       sinCobro: (mes: string) => `En ${mes} no pagas nada: tu saldo a favor cubre toda la cuota.`,
     },
     sugeridasPorPagar: ['¿Cómo pago?', '¿Por qué pago más o menos este mes?', '¿En qué se fue la plata?'],
@@ -759,11 +759,11 @@ export const COPYS = {
     faltanLecturas: (n: number) => (n === 0 ? 'todas listas' : n === 1 ? 'falta 1' : `faltan ${n}`),
     anterior: (valor: string) => `el mes pasado ${valor}`,
     mesPasado: (valor: string) => `El mes pasado: ${valor}`,
-    consumo: (m3: string) => `+${m3} m³`,
+    consumo: (m3: string) => `+${m3}\u00A0m³`,
     escribirLectura: 'Escribir',
     guardarYSeguir: (dpto: string) => `Guardar y seguir con el ${dpto}`,
     ayudaConsumo: (m3: string, promedio: string | null) =>
-      promedio === null ? `Consumo ${m3} m³` : `Consumo ${m3} m³ · su promedio ${promedio} m³`,
+      promedio === null ? `Consumo ${m3}\u00A0m³` : `Consumo ${m3}\u00A0m³ · su promedio ${promedio}\u00A0m³`,
     // Sin pregunta al final: nada en la pantalla la contesta. Dice qué hacer.
     consumoAlto: (dpto: string) =>
       `Es más del doble de lo habitual del ${dpto}. Mira otra vez el medidor; si está bien, sigue.`,
@@ -801,7 +801,7 @@ export const COPYS = {
         return `¿Será ${p.valor}? Con ${p.tecleado} el medidor habría retrocedido: marcaría menos que el mes pasado, que fue ${p.anterior}.`
       }
 
-      const cabeza = `¿Será ${p.valor}? Con ${p.tecleado} el consumo sería ${p.consumoTecleado} m³`
+      const cabeza = `¿Será ${p.valor}? Con ${p.tecleado} el consumo sería ${p.consumoTecleado}\u00A0m³`
       const razones = p.motivos.map((m) => {
         switch (m) {
           case 'retrocede':
@@ -905,7 +905,7 @@ export const COPYS = {
     lavadoConsumo: 'Consumo de cada mes',
     lavadoConsumoNota: 'Si cambias el consumo, vale desde este mes y a los siete les llega el aviso. Los meses publicados no se tocan.',
     lavadoCambiar: 'Cambiar',
-    lavadoM3AlMes: (m3: string) => `${m3} m³ al mes`,
+    lavadoM3AlMes: (m3: string) => `${m3}\u00A0m³ al mes`,
     lavadoCambiarAria: (concepto: string, dpto: string) => `Cambiar el consumo del ${concepto} del ${dpto}`,
     lavadoTeclado: (concepto: string, dpto: string) => `Consumo mensual del ${concepto} · ${dpto}`,
     lavadoActivo: 'activo · se descuenta del área común',
@@ -937,7 +937,7 @@ export const COPYS = {
     irAlRecibo: 'Ir a corregir el recibo de agua',
     frenteAlMesPasado: 'frente al mes pasado',
     incluyeAreaComun: (monto: string, m3: string) =>
-      `Incluye S/ ${monto} del agua de área común (${m3} m³), repartida entre los siete.`,
+      `Incluye S/\u00A0${monto} del agua de área común (${m3}\u00A0m³), repartida entre los siete.`,
     redondeo: 'Céntimos de redondeo',
     redondeoNota: 'Lo que queda suelto al redondear siete cuotas.',
     revisaFactura: 'Revisa la factura para seguir',
@@ -997,7 +997,7 @@ export const COPYS = {
 
   correccion: {
     lecturasIntro: 'Toca la que haya que cambiar. La cuota de cada uno se recalcula antes de guardar.',
-    cuotaActual: (monto: string) => `Cuota actual S/ ${monto}`,
+    cuotaActual: (monto: string) => `Cuota actual S/\u00A0${monto}`,
     antes: (valor: string) => `antes ${valor}`,
     titulo: (mes: string) => `Corregir ${mes}`,
     intro:
@@ -1036,8 +1036,8 @@ export const COPYS = {
     loQueCambia: 'Lo que cambia',
     cuotas: 'Cuota de cada departamento',
     yaPagoYFalta: (pagado: number, falta: number) =>
-      `Ya había pagado S/ ${fmt(pagado)} · le faltan S/ ${fmt(falta)}`,
-    totalMes: (total: string) => `El mes queda en S/ ${total}.`,
+      `Ya había pagado S/\u00A0${fmt(pagado)} · le faltan S/\u00A0${fmt(falta)}`,
+    totalMes: (total: string) => `El mes queda en S/\u00A0${total}.`,
     quienPagoDebeDiferencia: 'A quien ya había pagado le queda por poner solo la diferencia.',
     sinVistaPrevia: 'Espera el cálculo para poder guardar',
     motivo: 'Qué estás corrigiendo',
@@ -1064,15 +1064,15 @@ export const COPYS = {
     // Confirmar suma al saldo del departamento y no tiene vuelta atrás desde el
     // panel: por eso se pregunta una vez, con el monto y el departamento a la vista.
     preguntaConfirmar: (monto: string, dpto: string) =>
-      `¿Ya viste los S/ ${monto} del ${dpto} en el estado de cuenta? Después no se puede deshacer desde aquí.`,
+      `¿Ya viste los S/\u00A0${monto} del ${dpto} en el estado de cuenta? Después no se puede deshacer desde aquí.`,
     siConfirmar: 'Sí, confirmar',
     // El botón chico de cada fila: «Confirmar» si el vecino avisó, «Registrar»
     // si el pago llegó sin aviso. Hacen lo mismo; cambia lo que se sabe antes.
     confirmar: 'Confirmar',
     registrar: 'Registrar',
-    detalleAviso: (monto: string, fecha: string) => `S/ ${monto} · avisó el ${fecha}`,
-    detalleSinAviso: (monto: string) => `S/ ${monto} · sin aviso todavía`,
-    detalleConfirmado: (monto: string, fecha: string) => `S/ ${monto} · confirmado el ${fecha}`,
+    detalleAviso: (monto: string, fecha: string) => `S/\u00A0${monto} · avisó el ${fecha}`,
+    detalleSinAviso: (monto: string) => `S/\u00A0${monto} · sin aviso todavía`,
+    detalleConfirmado: (monto: string, fecha: string) => `S/\u00A0${monto} · confirmado el ${fecha}`,
     todaviaNo: 'Todavía no',
     otroMontoEtiqueta: (dpto: string) => `¿Cuánto entró del ${dpto}?`,
     // Confirmar pagos de un mes publicado que no es el último. `RegistrarPago`
@@ -1081,7 +1081,7 @@ export const COPYS = {
     confirmarPasadosIntro: (mes: string) =>
       `Los siete departamentos de ${mes}, con el mismo botón de confirmar del mes actual.`,
     faltaAun: (falta: number) =>
-      `Le faltan S/ ${fmt(falta)} de este mes. Se suman a lo que le toca poner, y se confirman con su próximo pago.`,
+      `Le faltan S/\u00A0${fmt(falta)} de este mes. Se suman a lo que le toca poner, y se confirman con su próximo pago.`,
   },
   avisar: {
     titulo: 'Avísales por WhatsApp',
@@ -1090,7 +1090,7 @@ export const COPYS = {
     whatsapp: 'Abrir WhatsApp',
     // Mensaje listo para pegar en el grupo. Cálido, claro, sin sonar a cobrador.
     mensajePublicado: (mes: string, total: string, url: string) =>
-      `Vecinos, ya está el cierre de ${mes.toLowerCase()}: S/ ${total} en total, repartido entre los siete. Pueden ver su cuota y cómo pagar acá: ${url}`,
+      `Vecinos, ya está el cierre de ${mes.toLowerCase()}: S/\u00A0${total} en total, repartido entre los siete. Pueden ver su cuota y cómo pagar acá: ${url}`,
     mensajeCorreccion: (mes: string, url: string) =>
       `Vecinos, corregí el cierre de ${mes.toLowerCase()}. Revisen su cuota actualizada acá: ${url}`,
   },
@@ -1110,7 +1110,7 @@ export const COPYS = {
     herramientas: 'Herramientas',
     notaCorregir: 'Lecturas, recibos, gastos, lo que sea',
     accesoFijos: 'Gastos fijos',
-    notaFijos: (n: number, total: string) => `${n} conceptos · S/ ${total} al mes`,
+    notaFijos: (n: number, total: string) => `${n} conceptos · S/\u00A0${total} al mes`,
     accesoPagosPasados: 'Pagos de un mes anterior',
     notaPagosPasados: 'Confirmar lo que llegó tarde',
     accesoExportar: 'Exportar el año en Excel',

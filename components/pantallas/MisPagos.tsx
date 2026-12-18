@@ -108,7 +108,7 @@ export function MisPagos({
               </span>
             </span>
             <span className={`tipo-monto-destacado ${aFavor >= 0.01 ? 'text-verde-oscuro' : ''}`}>
-              S/ {fmt(aFavor >= 0.01 ? aFavor : porPoner)}
+              S/&nbsp;{fmt(aFavor >= 0.01 ? aFavor : porPoner)}
             </span>
           </div>
         )}

@@ -191,18 +191,18 @@ export function HojaPagar({
               <dt className="tipo-cuerpo-medio text-gris">
                 {estado === 'falta-parte' ? T.faltaDe(nombreMes(mes)) : T.cuotaDe(nombreMes(mes))}
               </dt>
-              <dd className="tipo-monto-lista text-gris">S/ {fmt(estado === 'falta-parte' ? falta : cuota)}</dd>
+              <dd className="tipo-monto-lista text-gris">S/&nbsp;{fmt(estado === 'falta-parte' ? falta : cuota)}</dd>
             </div>
             {toca.aFavor > 0 && (
               <div className="text-verde-oscuro">
                 <dt className="tipo-cuerpo-destacado">{COPYS.cuota.saldoAFavor}</dt>
-                <dd className="tipo-monto-lista">− S/ {fmt(toca.aFavor)}</dd>
+                <dd className="tipo-monto-lista">− S/&nbsp;{fmt(toca.aFavor)}</dd>
               </div>
             )}
             {toca.deAntes > 0 && (
               <div>
                 <dt className="tipo-cuerpo-medio text-gris">{COPYS.cuota.deAntes}</dt>
-                <dd className="tipo-monto-lista text-gris">+ S/ {fmt(toca.deAntes)}</dd>
+                <dd className="tipo-monto-lista text-gris">+ S/&nbsp;{fmt(toca.deAntes)}</dd>
               </div>
             )}
           </dl>

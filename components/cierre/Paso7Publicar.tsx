@@ -128,7 +128,7 @@ export function Paso7Publicar({
 function redactarQuePaso(b: PropsPaso['borrador'], nombreMes: string): string {
   const c = b.resultado
   if (!c.valido) return ''
-  return `${nombreMes.charAt(0).toUpperCase()}${nombreMes.slice(1)} cerró en S/ ${fmt(c.totalMes)}. El edificio consumió ${c.rec.aguaM3} m³ de agua y la factura de SEDAPAL fue de S/ ${fmt(c.facturaAgua)}.`
+  return `${nombreMes.charAt(0).toUpperCase()}${nombreMes.slice(1)} cerró en S/\u00A0${fmt(c.totalMes)}. El edificio consumió ${c.rec.aguaM3} m³ de agua y la factura de SEDAPAL fue de S/\u00A0${fmt(c.facturaAgua)}.`
 }
 
 function redactarQueCambio(b: PropsPaso['borrador']): string {
@@ -145,9 +145,9 @@ function redactarQueCambio(b: PropsPaso['borrador']): string {
     )
   }
   for (const g of c.gastos.filter((x) => x.extra)) {
-    partes.push(`se añadió un gasto extraordinario de S/ ${fmt(g.monto)} (${g.concepto})`)
+    partes.push(`se añadió un gasto extraordinario de S/\u00A0${fmt(g.monto)} (${g.concepto})`)
   }
-  if (c.totalCreditos > 0) partes.push(`se aplicaron créditos por S/ ${fmt(c.totalCreditos)}`)
+  if (c.totalCreditos > 0) partes.push(`se aplicaron créditos por S/\u00A0${fmt(c.totalCreditos)}`)
   return partes.length > 0
     ? `${partes.join('; ')}.`
     : 'Este mes no hubo ajuste de agua, ni gasto extraordinario, ni créditos: el reparto fue el de siempre.'

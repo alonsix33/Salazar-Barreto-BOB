@@ -122,7 +122,7 @@ export function EdificioAnio({
                     </span>
                   </span>
                   <span className="fila-monto">
-                    <span className="tipo-monto-fila">{m.total === null ? COPYS.misPagos.sinMonto : `S/ ${fmt(m.total)}`}</span>
+                    <span className="tipo-monto-fila">{m.total === null ? COPYS.misPagos.sinMonto : `S/\u00A0${fmt(m.total)}`}</span>
                     <Flecha />
                   </span>
                 </EnlaceAlTocar>

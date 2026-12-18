@@ -39,7 +39,7 @@ export interface DescripcionCambio {
 
 const T = COPYS.cambio
 const soles = (centimos: number) => fmt(Math.abs(centimos) / 100)
-const conSigno = (centimos: number) => `${centimos < 0 ? '−' : '+'} S/ ${soles(centimos)}`
+const conSigno = (centimos: number) => `${centimos < 0 ? '−' : '+'} S/\u00A0${soles(centimos)}`
 
 function entre(f: FilaCambio): string {
   const quienes = f.participan >= 7 ? T.entreTodos : T.entreAlgunos(T.enLetras[f.participan] ?? String(f.participan))

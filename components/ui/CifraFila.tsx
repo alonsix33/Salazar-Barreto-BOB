@@ -23,14 +23,22 @@ export function CifraFila({
   simbolo?: boolean
   className?: string
 }) {
-  const texto = decimales === 3 ? fmt3(valor) : fmt(valor)
+  // Con símbolo, el signo va delante de «S/» («− S/ 0.01», no «S/ -0.01»).
+  const negativo = simbolo && valor < 0
+  const texto = decimales === 3 ? fmt3(negativo ? -valor : valor) : fmt(negativo ? -valor : valor)
   const corte = texto.lastIndexOf('.')
   const entero = corte === -1 ? texto : texto.slice(0, corte)
   const resto = corte === -1 ? '' : texto.slice(corte)
   return (
     <span className={`cifra-fila ${tamano === 'lista' ? 'cifra-fila-lista' : ''} ${className}`}>
-      <span className="sr-only">{simbolo ? `S/ ${texto}` : texto}</span>
-      <span aria-hidden="true">{simbolo ? `S/ ${entero}` : entero}</span>
+      <span className="sr-only">{simbolo ? `${negativo ? '− ' : ''}S/\u00A0${texto}` : texto}</span>
+      {/* El símbolo, chico como los decimales: el número es lo que se lee primero. */}
+      {simbolo && (
+        <span aria-hidden="true" className="cifra-fila-decimales">
+          {negativo ? '−\u00A0' : ''}S/{'\u00A0'}
+        </span>
+      )}
+      <span aria-hidden="true">{entero}</span>
       <span aria-hidden="true" className="cifra-fila-decimales">
         {resto}
       </span>
