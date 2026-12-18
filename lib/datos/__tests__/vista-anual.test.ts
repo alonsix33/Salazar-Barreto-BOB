@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { vistaAnual, type FilaHistorial } from '../historial'
 
 function fila(mes: string, m3: number, estado: FilaHistorial['estado'] = 'confirmado'): FilaHistorial {
-  return { mes, etiqueta: mes, corto: mes, cuota: 100, m3, lavado: 0, estado, fecha: null, operacion: null, monto: null }
+  return { mes, etiqueta: mes, corto: mes, cuota: 100, m3, lavado: 0, estado, fecha: null, operacion: null, monto: null, agua: 30 }
 }
 
 describe('vistaAnual · cada casilla es su mes de calendario', () => {

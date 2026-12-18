@@ -58,7 +58,7 @@ export async function excelDelAnio(anio: number): Promise<Buffer> {
   const agua = libro.addWorksheet('Agua')
   agua.addRow([
     'Mes', 'm³ SEDAPAL', 'Suma medidores', 'Área común m³', 'Lavado m³',
-    'Factura S/', 'Descuento S/', 'Precio m³', '¿Reparto ajustado?',
+    'Factura S/', 'Descuento S/', 'Precio S/ por m³', '¿Reparto ajustado?',
     ...DPTOS.flatMap((d) => [
       // Las dos lecturas del medidor, que son el dato crudo del que sale todo.
       `${d.id} lectura anterior`,

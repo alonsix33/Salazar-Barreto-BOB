@@ -135,7 +135,7 @@ export function Inicio({
             )}
             {estado === 'falta-parte' && (
               <p className="tipo-cuerpo-medio text-gris cuota-nota">
-                {COPYS.cuota.faltaParte(fmt(miPago?.monto ?? 0), fmt(mia.total))}
+                {COPYS.cuota.faltaParte(fmt(miPago?.monto ?? 0), fmt(mia.total), fmt(faltaDelMes(miPago, mia.total)))}
               </p>
             )}
 
@@ -149,7 +149,7 @@ export function Inicio({
             <dl className="cuota-desglose">
               <div className="fila">
                 <dt className="tipo-cuerpo">{COPYS.cuota.mantenimiento}</dt>
-                <dd className="tipo-monto-fila">{fmt(mia.mantenimiento)}</dd>
+                <dd className="tipo-monto-fila">S/ {fmt(mia.mantenimiento)}</dd>
               </div>
               <div className="fila">
                 <dt className="tipo-cuerpo min-w-0">
@@ -158,24 +158,24 @@ export function Inicio({
                     <span className="tipo-contexto block text-gris">{COPYS.cuota.lavado(mia.lavado)}</span>
                   )}
                 </dt>
-                <dd className="tipo-monto-fila">{fmt(mia.agua)}</dd>
+                <dd className="tipo-monto-fila">S/ {fmt(mia.agua)}</dd>
               </div>
               {mia.credito > 0 && (
                 <div className="fila">
                   <dt className="tipo-cuerpo text-verde-oscuro">{COPYS.cuota.credito}</dt>
-                  <dd className="tipo-monto-fila text-verde-oscuro">− {fmt(mia.credito)}</dd>
+                  <dd className="tipo-monto-fila text-verde-oscuro">− S/ {fmt(mia.credito)}</dd>
                 </div>
               )}
               {toca && toca.monto > 0 && toca.aFavor > 0 && (
                 <div className="fila">
                   <dt className="tipo-cuerpo text-verde-oscuro">{COPYS.cuota.saldoAFavor}</dt>
-                  <dd className="tipo-monto-fila text-verde-oscuro">− {fmt(toca.aFavor)}</dd>
+                  <dd className="tipo-monto-fila text-verde-oscuro">− S/ {fmt(toca.aFavor)}</dd>
                 </div>
               )}
               {toca && toca.deAntes > 0 && (
                 <div className="fila">
                   <dt className="tipo-cuerpo">{COPYS.cuota.deAntes}</dt>
-                  <dd className="tipo-monto-fila">+ {fmt(toca.deAntes)}</dd>
+                  <dd className="tipo-monto-fila">+ S/ {fmt(toca.deAntes)}</dd>
                 </div>
               )}
               {toca && toca.monto > 0 && (toca.aFavor > 0 || toca.deAntes > 0) && (
@@ -239,6 +239,7 @@ export function Inicio({
               barras={aguaReciente.map((a) => ({ id: a.mes, valor: a.m3 }))}
               actual={mes}
               titulo={T.graficoAgua}
+              sufijo=" m³"
             />
           </Link>
 

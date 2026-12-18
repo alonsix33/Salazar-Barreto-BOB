@@ -2,8 +2,8 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { consultaHistorial } from '@/lib/consultas'
-import { fmt, round2 } from '@/lib/calculo/redondeo'
-import { aporteDeFila } from '@/lib/estados'
+import { fmt } from '@/lib/calculo/redondeo'
+import { aporteDeFila, faltaDelMes } from '@/lib/estados'
 import { fechaCorta } from '@/lib/formato'
 import type { DptoId } from '@/lib/calculo/tipos'
 import { Hoja } from './Hoja'
@@ -48,17 +48,34 @@ export function HojaHistorial({ dpto, modo }: { dpto: DptoId; modo: 'pagos' | 'a
                   <span className="tipo-cuerpo-lista">{f.etiqueta}</span>
                   <span className="tipo-contexto text-gris fila-detalle">
                     {esAgua
-                      ? COPYS.historial.m3(fmt(f.m3))
+                      ? f.agua === null
+                        ? '—'
+                        : COPYS.historial.aguaEnSoles(fmt(f.agua))
                       : f.estado === 'aviso'
                         ? COPYS.historial.avisoEl(fechaCorta(f.fecha))
                         : f.estado === 'confirmado'
                           ? aporteDeFila(f)?.completo === false
-                            ? COPYS.historial.pagasteYFalta(fmt(f.monto ?? 0), fmt(round2((f.cuota ?? 0) - (f.monto ?? 0))))
+                            ? COPYS.historial.pagasteYFalta(
+                                fmt(f.monto ?? 0),
+                                fmt(
+                                  faltaDelMes(
+                                    { estado: 'confirmado', monto: f.monto, aFavorDeOtrosMeses: f.aFavorDeOtrosMeses },
+                                    f.cuota,
+                                  ),
+                                ),
+                              )
                             : COPYS.historial.confirmado(fechaCorta(f.fecha), f.operacion ?? '—')
                           : COPYS.historial.pendiente}
                   </span>
                 </span>
-                <span className="tipo-monto-fila">{f.cuota === null ? '—' : fmt(f.cuota)}</span>
+                {/* En la hoja del agua manda el consumo (m³); en la de pagos, la cuota en soles. */}
+                <span className="tipo-monto-fila">
+                  {f.cuota === null
+                    ? '—'
+                    : esAgua
+                      ? COPYS.historial.m3(fmt(f.m3))
+                      : COPYS.historial.soles(fmt(f.cuota))}
+                </span>
               </li>
             ))}
           </ul>

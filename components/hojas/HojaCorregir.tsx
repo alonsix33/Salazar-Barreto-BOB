@@ -745,10 +745,10 @@ function Pantallas({
                       </span>
                     </span>
                     <span className="lectura-valor">
-                      <CifraFila valor={c.despues} />
+                      <CifraFila valor={c.despues} simbolo />
                       {dif !== 0 && (
                         <span className={`tipo-mono-etiqueta lectura-consumo ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
-                          {dif > 0 ? '+' : '−'}
+                          {dif > 0 ? '+ S/ ' : '− S/ '}
                           {fmt(Math.abs(dif))}
                         </span>
                       )}
@@ -758,7 +758,7 @@ function Pantallas({
               })}
               <li className="fila fila-total">
                 <span className="tipo-cuerpo-medio flex-1">{COPYS.correccion.totalDelMes}</span>
-                <CifraFila valor={p.totalMes} tamano="lista" />
+                <CifraFila valor={p.totalMes} tamano="lista" simbolo />
               </li>
             </ul>
             {aQuienPago && (

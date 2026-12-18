@@ -34,13 +34,15 @@ export type EstadoCuota = 'al-dia' | 'sin-cobro' | 'sin-registrar' | 'en-verific
  * contraria. Pagar de más sigue siendo «al día»: lo que sobra queda a favor.
  */
 export function estadoCuota(
-  pago: { estado: EstadoPago; monto?: number | null } | null | undefined,
+  pago: { estado: EstadoPago; monto?: number | null; aFavorDeOtrosMeses?: number } | null | undefined,
   cuota?: number,
 ): EstadoCuota {
   if (pago) {
     if (pago.estado !== 'confirmado') return 'en-verificacion'
     const puso = pago.monto ?? null
-    return puso !== null && cuota !== undefined && round2(puso) < round2(cuota) ? 'falta-parte' : 'al-dia'
+    if (puso === null || cuota === undefined) return 'al-dia'
+    // Lo pagado de más en otros meses cubre lo que faltó (ver `aFavorDeOtrosMeses`).
+    return round2(cuota - puso - (pago.aFavorDeOtrosMeses ?? 0)) > 0 ? 'falta-parte' : 'al-dia'
   }
   return cuota !== undefined && round2(cuota) <= 0 ? 'sin-cobro' : 'sin-registrar'
 }
@@ -53,7 +55,7 @@ export function estadoCuota(
  * confirmados dejaba junio en «6 de 7» sin que nadie debiera un sol.
  */
 export function nadaPendiente(
-  pago: { estado: EstadoPago; monto?: number | null } | null | undefined,
+  pago: { estado: EstadoPago; monto?: number | null; aFavorDeOtrosMeses?: number } | null | undefined,
   cuota: number,
 ): boolean {
   return estadoCuota(pago, cuota) === 'al-dia' || estadoCuota(pago, cuota) === 'sin-cobro'
@@ -75,11 +77,12 @@ export function sumaAlSaldo(pago: { estado: EstadoPago } | null | undefined): bo
  * que entró, no la cuota.
  */
 export function aporteDeFila(
-  f: { estado: EstadoPago | null; cuota: number | null; monto: number | null },
+  f: { estado: EstadoPago | null; cuota: number | null; monto: number | null; aFavorDeOtrosMeses?: number },
 ): { puso: number; completo: boolean } | null {
   if (f.estado !== 'confirmado') return null
   const puso = f.monto ?? f.cuota ?? 0
-  return { puso, completo: f.cuota === null || round2(puso) >= round2(f.cuota) }
+  // Lo puesto es lo que entró; completo cuenta además lo de más de otros meses.
+  return { puso, completo: f.cuota === null || round2(puso + (f.aFavorDeOtrosMeses ?? 0)) >= round2(f.cuota) }
 }
 
 /**
@@ -90,9 +93,9 @@ export function aporteDeFila(
  * anterior, que armaban cada una su fila por su lado.
  */
 export function faltaDelMes(
-  pago: { estado: EstadoPago; monto?: number | null } | null | undefined,
+  pago: { estado: EstadoPago; monto?: number | null; aFavorDeOtrosMeses?: number } | null | undefined,
   cuota: number | null,
 ): number {
   if (!pago || cuota === null || estadoCuota(pago, cuota) !== 'falta-parte') return 0
-  return round2(cuota - (pago.monto ?? 0))
+  return round2(cuota - (pago.monto ?? 0) - (pago.aFavorDeOtrosMeses ?? 0))
 }

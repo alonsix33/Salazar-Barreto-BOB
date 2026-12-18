@@ -37,6 +37,8 @@ import { unstable_cache } from 'next/cache'
 import { cache } from 'react'
 import { calcularMes } from '@/lib/calculo/calcularMes'
 import { mesAnterior, comoMes } from '@/lib/calculo/mes'
+import { aFavorDeOtrosMeses } from '@/lib/calculo/saldo'
+import { DPTOS } from '@/lib/calculo/constantes'
 import type {
   DptoId,
   EntradasMes,
@@ -317,6 +319,39 @@ export function construir(crudos: Crudos): Almanaque {
     }
   }
 
+  const mesesPublicados = crudos.cierres.filter((c) => c.publicado).map((c) => comoMes(c.mes))
+
+  /**
+   * Lo pagado de más en otros meses que cubre lo que faltó en cada uno. Sobre
+   * los mismos meses que el balance (`mesesDelSaldo` en meses.ts). Se calcula
+   * la primera vez que se pide, una vez por foto.
+   */
+  let cubiertos: Map<MesId, Partial<Record<DptoId, number>>> | null = null
+  function cubiertosDe(): Map<MesId, Partial<Record<DptoId, number>>> {
+    if (!cubiertos) {
+      const desde = crudos.config?.mesInicial ?? ''
+      cubiertos = aFavorDeOtrosMeses(
+        mesesPublicados
+          .filter((m) => m >= desde)
+          .map((mes) => ({ mesId: mes, resultado: resultadoDe(mes), pagos: pagosPorMes.get(mes) ?? {} })),
+      )
+    }
+    return cubiertos
+  }
+  function pagosDe(mes: MesId): PagosMes {
+    const base = pagosPorMes.get(mes) ?? {}
+    const cubierto = cubiertosDe().get(mes)
+    if (!cubierto) return base
+    const conCubierto: PagosMes = {}
+    for (const d of DPTOS) {
+      const p = base[d.id]
+      if (p === undefined) continue
+      const a = cubierto[d.id]
+      conCubierto[d.id] = p && a ? { ...p, aFavorDeOtrosMeses: a } : p
+    }
+    return conCubierto
+  }
+
   const calculados = new Map<string, ResultadoMes>()
   function resultadoDe(mes: MesId): ResultadoMes {
     let r = calculados.get(mes)
@@ -328,7 +363,7 @@ export function construir(crudos: Crudos): Almanaque {
     crudos,
     // `comoMes` estrecha y comprueba la cadena de la base (ver su docstring).
     mesesConRecibo: crudos.recibos.map((r) => comoMes(r.mes)),
-    mesesPublicados: crudos.cierres.filter((c) => c.publicado).map((c) => comoMes(c.mes)),
+    mesesPublicados,
     config: crudos.config,
     cuenta: crudos.cuenta ?? null,
     cierreDe(mes) {
@@ -337,7 +372,7 @@ export function construir(crudos: Crudos): Almanaque {
     },
     entradasDe,
     resultadoDe,
-    pagosDe: (mes) => pagosPorMes.get(mes) ?? {},
+    pagosDe,
   }
 }
 

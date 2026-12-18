@@ -83,6 +83,7 @@ export function MisPagos({
           <p className="tipo-etiqueta-seccion text-gris">{T.mesAMes}</p>
           <p className="tipo-titular anio-titular">{T.enMes(fmt(mia.total), nombreMes(mes))}</p>
           <BarrasMini
+            prefijo="S/ "
             alto="alta"
             barras={anual.slots.map((f, i) => ({
               id: f?.mes ?? `vacio-${i}`,
@@ -126,7 +127,7 @@ export function MisPagos({
                       {l.detalle && <span className="tipo-contexto text-gris fila-detalle">{l.detalle}</span>}
                     </span>
                     <span className={`tipo-monto-fila ${l.centimos < 0 ? 'text-verde-oscuro' : 'text-terra-texto'}`}>
-                      {l.valor.replace('S/ ', '')}
+                      {l.valor}
                     </span>
                   </li>
                 ))}

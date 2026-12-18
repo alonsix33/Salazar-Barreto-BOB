@@ -65,7 +65,7 @@ export function FilaFijo({
         {porConfirmar || monto === null ? (
           <span className="tipo-cuerpo-enlace text-terra-texto">{COPYS.cierre.escribirMonto}</span>
         ) : (
-          <CifraFila valor={monto} tamano="lista" />
+          <CifraFila valor={monto} tamano="lista" simbolo />
         )}
       </button>
       <button

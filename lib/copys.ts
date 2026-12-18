@@ -101,7 +101,8 @@ export const COPYS = {
     sinCobroNota: 'Este mes tu cuota quedó en cero.',
     enVerificacion: (fecha: string) =>
       `Avisaste el ${fecha}. El edificio lo confirma contra el estado de cuenta; no tienes que hacer nada más.`,
-    faltaParte: (puso: string, cuota: string) => `Pusiste S/ ${puso} de S/ ${cuota}. Falta la diferencia.`,
+    // `falta` es lo que de verdad falta: ya descuenta lo pagado de más en otros meses.
+    faltaParte: (puso: string, cuota: string, falta: string) => `Pusiste S/ ${puso} de S/ ${cuota}. Te faltan S/ ${falta}.`,
     proximo: (mes: string) => `${mes} se publica cuando cierre el mes`,
     proximoNota: 'Te avisamos apenas salga tu cuota.',
   },
@@ -212,8 +213,8 @@ export const COPYS = {
   reparto: {
     titulo: 'Cómo se repartió',
     nota: 'El mantenimiento se reparte según el tamaño de cada departamento. El agua, según lo que marcó cada medidor.',
-    fila: (mant: string, agua: string) => `mant. ${mant} + agua ${agua}`,
-    conDescuento: (credito: string) => ` − descuento ${credito}`,
+    fila: (mant: string, agua: string) => `mant. S/ ${mant} + agua S/ ${agua}`,
+    conDescuento: (credito: string) => ` − descuento S/ ${credito}`,
     losSiete: 'Los siete',
     redondeo: (centimos: number, sobra: boolean) =>
       `Entre los siete suma ${centimos === 1 ? 'un céntimo' : `${centimos} céntimos`} ${sobra ? 'más' : 'menos'} que el total por el redondeo.`,
@@ -260,6 +261,10 @@ export const COPYS = {
     noSePudo: 'No se pudo cargar. Revisa la conexión y vuelve a intentarlo.',
     vacio: 'Todavía no hay meses publicados. Aquí van a aparecer en cuanto se cierre el primero.',
     m3: (m3: string) => `${m3} m³`,
+    /** El detalle de la hoja del agua: solo lo que se pagó de agua, en soles. */
+    aguaEnSoles: (soles: string) => `S/ ${soles} de agua`,
+    /** El monto de la fila en la hoja de pagos: la cuota del mes. */
+    soles: (soles: string) => `S/ ${soles}`,
     avisoEl: (fecha: string) => `Avisaste el ${fecha}`,
     pagasteYFalta: (pagado: string, falta: string) => `Pagaste S/ ${pagado} · te faltan S/ ${falta}`,
     confirmado: (fecha: string, op: string) => `Pagado · ${fecha} · op. ${op}`,
@@ -484,7 +489,7 @@ export const COPYS = {
     total: 'Total',
     las7Cuotas: 'Las 7 cuotas',
     desglose: (mantenimiento: number, agua: number) =>
-      `mant. ${fmt(mantenimiento)} + agua ${fmt(agua)}`,
+      `mant. S/ ${fmt(mantenimiento)} + agua S/ ${fmt(agua)}`,
     pagosRecibidos: 'Pagos recibidos',
     sinPagos: 'Todavía no hay pagos confirmados de este mes.',
     detallePago: (fecha: string, op: string) => `${fecha} · op. ${op}`,
@@ -751,7 +756,7 @@ export const COPYS = {
     escribirLectura: 'Escribir',
     guardarYSeguir: (dpto: string) => `Guardar y seguir con el ${dpto}`,
     ayudaConsumo: (m3: string, promedio: string | null) =>
-      promedio === null ? `Consumo ${m3} m³` : `Consumo ${m3} m³ · su promedio ${promedio}`,
+      promedio === null ? `Consumo ${m3} m³` : `Consumo ${m3} m³ · su promedio ${promedio} m³`,
     // Sin pregunta al final: nada en la pantalla la contesta. Dice qué hacer.
     consumoAlto: (dpto: string) =>
       `Es más del doble de lo habitual del ${dpto}. Mira otra vez el medidor; si está bien, sigue.`,

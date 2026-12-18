@@ -117,6 +117,50 @@ export function balancePorDpto(meses: readonly MesConPagos[]): Record<DptoId, nu
 }
 
 /**
+ * Cuánto de lo pagado de más en otros meses cubre lo que faltó en cada mes.
+ *
+ * Mirando cada mes solo, quien pagó S/ 32.95 de más en junio y S/ 8.56 de
+ * menos en julio aparecía con julio en «Falta una parte», aunque su balance
+ * era +24.39 a favor: el vecino leía que debía y podía transferir otra vez.
+ *
+ * La regla: lo pagado de más, sea del mes que sea (antes o después), se
+ * aplica a lo que faltó **empezando por el mes más antiguo**. Para cada mes
+ * que se pagó de menos se devuelve lo que quedaba disponible al llegar a él;
+ * si alcanza, ese mes ya no tiene nada pendiente. Solo cuentan pagos
+ * confirmados con monto anotado: los meses sin pago tienen su propio estado, y
+ * lo que de verdad hay que transferir sigue saliendo del balance.
+ *
+ * Usa los mismos meses que `balancePorDpto`, así que nunca cubre más de lo
+ * que el balance tiene a favor.
+ */
+export function aFavorDeOtrosMeses(meses: readonly MesConPagos[]): Map<MesId, Partial<Record<DptoId, number>>> {
+  const porMes = new Map<MesId, Partial<Record<DptoId, number>>>()
+  const ordenados = [...meses].sort((a, b) => (a.mesId < b.mesId ? -1 : a.mesId > b.mesId ? 1 : 0))
+  for (const d of DPTOS) {
+    // Diferencia de cada mes confirmado con monto: + de más, − de menos.
+    const difs: { mes: MesId; dif: number }[] = []
+    for (const m of ordenados) {
+      const c = m.resultado
+      const p = m.pagos[d.id]
+      if (!c || !c.valido || !p || p.estado !== 'confirmado' || p.monto === null || p.monto === undefined) continue
+      const dif = round2(p.monto - c.cuotas[d.id].total)
+      if (dif !== 0) difs.push({ mes: m.mesId, dif })
+    }
+    let disponible = round2(difs.reduce((s, x) => s + (x.dif > 0 ? x.dif : 0), 0))
+    for (const { mes, dif } of difs) {
+      if (dif >= 0) continue
+      if (disponible > 0) {
+        let fila = porMes.get(mes)
+        if (!fila) porMes.set(mes, (fila = {}))
+        fila[d.id] = disponible
+      }
+      disponible = Math.max(0, round2(disponible + dif))
+    }
+  }
+  return porMes
+}
+
+/**
  * Serie del saldo mes a mes, **acumulando hacia adelante** desde el saldo
  * inicial real de la cuenta.
  *

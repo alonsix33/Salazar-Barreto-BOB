@@ -71,6 +71,7 @@ export function EdificioAnio({
           <p className="tipo-etiqueta-seccion text-gris">{T.costoDelAnio(anio)}</p>
           <p className="tipo-titular anio-titular">{T.promedio(fmt(Math.round(promedio)).replace(/\.00$/, ''))}</p>
           <BarrasMini
+            prefijo="S/ "
             alto="alta"
             barras={casillas.map((c) => ({
               id: c.id,
@@ -121,7 +122,7 @@ export function EdificioAnio({
                     </span>
                   </span>
                   <span className="fila-monto">
-                    <span className="tipo-monto-fila">{m.total === null ? COPYS.misPagos.sinMonto : fmt(m.total)}</span>
+                    <span className="tipo-monto-fila">{m.total === null ? COPYS.misPagos.sinMonto : `S/ ${fmt(m.total)}`}</span>
                     <Flecha />
                   </span>
                 </EnlaceAlTocar>

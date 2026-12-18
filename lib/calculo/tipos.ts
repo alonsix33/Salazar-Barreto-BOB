@@ -245,6 +245,13 @@ export interface Pago {
   monto?: number | null
   op?: string | null
   texto?: string | null
+  /**
+   * Lo pagado de más en **otros** meses que alcanza para cubrir lo que faltó
+   * en este. **Derivado al leer** (`aFavorDeOtrosMeses` en `saldo.ts`, que lo
+   * pone la foto): nunca se guarda ni viene de la base. Solo lo leen
+   * `estadoCuota`, `faltaDelMes` y `aporteDeFila`.
+   */
+  aFavorDeOtrosMeses?: number
 }
 
 /** Los pagos de un mes, por departamento. */

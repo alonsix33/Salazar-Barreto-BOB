@@ -22,6 +22,11 @@ const RAIZ = path.resolve(import.meta.dirname, '..')
 
 /** `[archivo, descripción, buscar, reemplazar]` */
 const DEFECTOS = [
+  // «Falta una parte» solo si de verdad falta.
+  ['estados.ts', 'ignorar lo pagado de más en otros meses al decir «Falta una parte»',
+    'return round2(cuota - puso - (pago.aFavorDeOtrosMeses ?? 0)) > 0', 'return round2(cuota - puso) > 0'],
+  ['calculo/saldo.ts', 'gastar dos veces lo pagado de más',
+    'disponible = Math.max(0, round2(disponible + dif))', 'disponible = Math.max(0, round2(disponible))'],
   // Qué cambió en la cuota. Si esto explica algo que no suma, miente con cifras.
   ['calculo/cambio.ts', 'explicar un cambio aunque las filas no sumen la diferencia',
     'if (suma !== delta) {', 'if (false) {'],

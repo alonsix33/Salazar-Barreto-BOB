@@ -12,12 +12,15 @@ export function CifraFila({
   valor,
   decimales = 2,
   tamano = 'fila',
+  simbolo = false,
   className = '',
 }: {
   valor: number
   decimales?: 2 | 3
   /** `fila`: la cifra principal de una fila. `lista`: una lista más densa. */
   tamano?: 'fila' | 'lista'
+  /** Antepone `S/`: cada monto en soles lo lleva, para no confundirlo con m³ o lecturas. */
+  simbolo?: boolean
   className?: string
 }) {
   const texto = decimales === 3 ? fmt3(valor) : fmt(valor)
@@ -26,8 +29,8 @@ export function CifraFila({
   const resto = corte === -1 ? '' : texto.slice(corte)
   return (
     <span className={`cifra-fila ${tamano === 'lista' ? 'cifra-fila-lista' : ''} ${className}`}>
-      <span className="sr-only">{texto}</span>
-      <span aria-hidden="true">{entero}</span>
+      <span className="sr-only">{simbolo ? `S/ ${texto}` : texto}</span>
+      <span aria-hidden="true">{simbolo ? `S/ ${entero}` : entero}</span>
       <span aria-hidden="true" className="cifra-fila-decimales">
         {resto}
       </span>
