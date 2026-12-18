@@ -153,7 +153,7 @@ test.describe('el panel de administración', () => {
     await hoja.getByRole('button', { name: /Revisar lo que cambia/ }).click()
 
     // La revisión dice quién ya había pagado y cuánto le falta.
-    await expect(hoja.getByText(/Ya había pagado S\/ /).first()).toBeVisible()
+    await expect(hoja.getByText(/Ya había pagado S\/\s/).first()).toBeVisible()
     await hoja.getByRole('textbox').fill('Llegó la factura de la bomba, es de este mes.')
     await hoja.getByRole('button', { name: 'Guardar la corrección y avisar' }).click()
     await expect(hoja.getByText('Listo, los siete ya lo saben')).toBeVisible()
@@ -329,7 +329,7 @@ test.describe('confirmar pagos de un mes anterior', () => {
     await fila501.getByRole('button', { name: /Confirmar contra el estado de cuenta/ }).click()
     // Confirmar no tiene vuelta atrás desde el panel: pregunta una vez, con el
     // monto y el departamento a la vista, y recién ahí escribe.
-    await expect(fila501.getByText(/¿Ya viste los S\/ .* del 501 en el estado de cuenta\?/)).toBeVisible()
+    await expect(fila501.getByText(/¿Ya viste los S\/\s.* del 501 en el estado de cuenta\?/)).toBeVisible()
     await fila501.getByRole('button', { name: 'Sí, confirmar' }).click()
 
     // `router.refresh()` no invalida la caché de React Query con la que esta

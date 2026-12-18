@@ -68,7 +68,7 @@ test('sin nada a favor, sí falta, y se dice cuánto', async ({ page }) => {
   await page.goto('/mis-pagos')
   await expect(page.locator('.tarjeta-lista').last()).toContainText('Falta una parte')
   await page.goto('/')
-  await expect(page.getByText(/Te faltan S\/ 8\.56/)).toBeVisible()
+  await expect(page.getByText(/Te faltan S\/\s8\.56/)).toBeVisible()
 })
 
 test('si lo de más cubre solo una parte, falta solo el resto', async ({ page }) => {
@@ -81,7 +81,7 @@ test('si lo de más cubre solo una parte, falta solo el resto', async ({ page })
   await escrituraQueInvalida(page)
   await page.context().addCookies([{ name: 'sb_dpto', value: '401', domain: 'localhost', path: '/' }])
   await page.goto('/')
-  await expect(page.getByText(/Te faltan S\/ 3\.56/)).toBeVisible()
+  await expect(page.getByText(/Te faltan S\/\s3\.56/)).toBeVisible()
 })
 
 test('la hoja del agua: el consumo en m³ manda, y el detalle es solo el agua en soles', async ({ page }) => {

@@ -160,7 +160,7 @@ describe('cuando el modelo falla, no se nota', () => {
   it('y lo que queda en pantalla sigue siendo correcto', () => {
     // El suelo no es un texto de relleno: es la respuesta buena.
     expect(textoDeterminista('cierre-agua', DATOS_AGUA)).toBe(
-      '78 m³ está en línea con los últimos meses: mayo 78 y abril 76.',
+      '78 m³ está en línea con los últimos meses: mayo 78 m³ y abril 76 m³.',
     )
   })
 })
