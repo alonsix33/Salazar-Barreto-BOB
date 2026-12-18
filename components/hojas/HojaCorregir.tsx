@@ -361,7 +361,7 @@ function Pantallas({
       {
         parte: 'recibo',
         titulo: COPYS.correccion.parteRecibo,
-        resumen: `${cambios.recibo.aguaM3 ?? rec.aguaM3} m³ · agua S/ ${fmt(cambios.recibo.aguaMonto ?? rec.aguaMonto)} · luz S/ ${fmt(cambios.recibo.luz ?? rec.luz)}`,
+        resumen: `${cambios.recibo.aguaM3 ?? rec.aguaM3} m³ · agua S/\u00A0${fmt(cambios.recibo.aguaMonto ?? rec.aguaMonto)} · luz S/\u00A0${fmt(cambios.recibo.luz ?? rec.luz)}`,
       },
       {
         parte: 'fijos',
@@ -374,7 +374,7 @@ function Pantallas({
         resumen:
           extras.length === 0
             ? COPYS.correccion.ningunPuntual
-            : `${extras.length} · ${totalExtras >= 0 ? '' : '−'}S/ ${fmt(Math.abs(totalExtras))}`,
+            : `${extras.length} · ${totalExtras >= 0 ? '' : '−'}S/\u00A0${fmt(Math.abs(totalExtras))}`,
       },
       ...(datos.lavado
         ? [
@@ -741,14 +741,14 @@ function Pantallas({
                     <span className="fila-texto">
                       <span className="tipo-cuerpo-lista truncate">{nombre}</span>
                       <span className={`tipo-contexto fila-detalle ${debe ? 'text-terra-texto' : 'text-gris'}`}>
-                        {debe ? COPYS.correccion.yaPagoYFalta(c.pagado ?? 0, c.falta) : COPYS.correccion.antes(`S/ ${fmt(c.antes)}`)}
+                        {debe ? COPYS.correccion.yaPagoYFalta(c.pagado ?? 0, c.falta) : COPYS.correccion.antes(`S/\u00A0${fmt(c.antes)}`)}
                       </span>
                     </span>
                     <span className="lectura-valor">
-                      <CifraFila valor={c.despues} />
+                      <CifraFila valor={c.despues} simbolo />
                       {dif !== 0 && (
                         <span className={`tipo-mono-etiqueta lectura-consumo ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
-                          {dif > 0 ? '+' : '−'}
+                          {dif > 0 ? '+ S/\u00A0' : '− S/\u00A0'}
                           {fmt(Math.abs(dif))}
                         </span>
                       )}
@@ -758,7 +758,7 @@ function Pantallas({
               })}
               <li className="fila fila-total">
                 <span className="tipo-cuerpo-medio flex-1">{COPYS.correccion.totalDelMes}</span>
-                <CifraFila valor={p.totalMes} tamano="lista" />
+                <CifraFila valor={p.totalMes} tamano="lista" simbolo />
               </li>
             </ul>
             {aQuienPago && (

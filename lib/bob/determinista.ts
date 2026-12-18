@@ -313,7 +313,11 @@ async function redactar(
         ? 'Ya está pagada y confirmada.'
         : (pagos.enVerificacion as string[]).includes(mio)
           ? 'Ya avisaste el depósito y queda por confirmar.'
-          : 'Todavía no hay pago registrado.'
+          : (pagos.faltaUnaParte as string[]).includes(mio)
+            ? 'Entró una parte y falta completarla: en Inicio está lo que falta.'
+            : (pagos.sinNadaQuePagar as string[]).includes(mio)
+              ? 'Este mes no tienes nada que pagar.'
+              : 'Todavía no hay pago registrado.'
       return {
         texto:
           `Tu cuota de ${String(c.nombreMes)} es S/ ${fmt(c.total as number)}, entre S/ ${fmt(c.mantenimiento as number)} ` +
@@ -354,10 +358,10 @@ async function redactar(
         c.valido === false
           ? ''
           : ` Tu medidor marcó ${fmt(c.m3medidos as number)} m³ y el resto es tu parte del área común` +
-            ((c.lavado as number) > 0 ? `, más ${fmt(c.lavado as number)} del lavado del carro.` : '.')
+            ((c.lavado as number) > 0 ? `, más ${fmt(c.lavado as number)} m³ del lavado del carro.` : '.')
       return {
         texto: anterior
-          ? `En ${ultimo.nombreMes} te tocaron ${fmt(ultimo.m3)} m³ y en ${anterior.nombreMes} fueron ${fmt(anterior.m3)}, con un promedio del año de ${fmt(consumo.promedio as number)}.${desglose}`
+          ? `En ${ultimo.nombreMes} te tocaron ${fmt(ultimo.m3)} m³ y en ${anterior.nombreMes} fueron ${fmt(anterior.m3)} m³, con un promedio del año de ${fmt(consumo.promedio as number)} m³.${desglose}`
           : `En ${ultimo.nombreMes} te tocaron ${fmt(ultimo.m3)} m³, y es el primer mes cargado, así que todavía no hay con qué compararlo.${desglose}`,
         lleva: { hoja: 'agua', etiqueta: 'Ver mi consumo mes a mes' },
       }

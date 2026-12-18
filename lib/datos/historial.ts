@@ -23,6 +23,10 @@ export interface FilaHistorial {
   operacion: string | null
   /** Lo que se anotó que entró de verdad; `null` = pagó justo su cuota. */
   monto: number | null
+  /** Lo pagado de más en otros meses que cubre lo que faltó en este (ver `Pago`). */
+  aFavorDeOtrosMeses?: number
+  /** Lo que pagó de agua ese mes, en soles: solo la parte del agua, no la cuota. */
+  agua: number | null
 }
 
 export interface HistorialDpto {
@@ -59,7 +63,12 @@ export async function historialDeDpto(dpto: DptoId): Promise<HistorialDpto> {
     const cuota = resultado.valido ? resultado.cuotas[dpto].total : null
     const m3 = resultado.valido ? resultado.cuotas[dpto].m3 : 0
     sumaM3 += m3
-    const aporte = aporteDeFila({ estado: pago?.estado ?? null, cuota, monto: pago?.monto ?? null })
+    const aporte = aporteDeFila({
+      estado: pago?.estado ?? null,
+      cuota,
+      monto: pago?.monto ?? null,
+      aFavorDeOtrosMeses: pago?.aFavorDeOtrosMeses,
+    })
     if (aporte) {
       if (aporte.completo) alDia++
       totalPagado += aporte.puso
@@ -77,6 +86,8 @@ export async function historialDeDpto(dpto: DptoId): Promise<HistorialDpto> {
       fecha: pago?.fecha ?? null,
       operacion: pago?.op ?? null,
       monto: pago?.monto ?? null,
+      ...(pago?.aFavorDeOtrosMeses ? { aFavorDeOtrosMeses: pago.aFavorDeOtrosMeses } : {}),
+      agua: resultado.valido ? resultado.cuotas[dpto].agua : null,
     })
   }
 

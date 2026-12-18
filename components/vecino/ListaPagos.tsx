@@ -33,7 +33,7 @@ export function ListaPagos({ filas }: { filas: readonly FilaHistorial[] }) {
       <ul className="lista">
         {visibles.map((f) => {
           const estado = estadoCuota(
-            f.estado ? { estado: f.estado, monto: f.monto } : null,
+            f.estado ? { estado: f.estado, monto: f.monto, aFavorDeOtrosMeses: f.aFavorDeOtrosMeses } : null,
             f.cuota ?? undefined,
           )
           const nombre = capital(nombreMes(f.mes)) + (variosAnios ? ` ${f.mes.slice(0, 4)}` : '')
@@ -45,7 +45,7 @@ export function ListaPagos({ filas }: { filas: readonly FilaHistorial[] }) {
                   <span className="tipo-contexto text-gris fila-detalle">{T.fila[estado](fechaCorta(f.fecha))}</span>
                 </span>
                 <span className="fila-monto">
-                  <span className="tipo-monto-fila">{f.cuota === null ? T.sinMonto : fmt(f.cuota)}</span>
+                  <span className="tipo-monto-fila">{f.cuota === null ? T.sinMonto : COPYS.historial.soles(fmt(f.cuota))}</span>
                   <Flecha />
                 </span>
               </button>

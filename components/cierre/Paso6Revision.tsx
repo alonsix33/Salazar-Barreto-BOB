@@ -119,7 +119,7 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
           <p className="tipo-titulo-seccion revision-bloqueo-titulo">
             {c.motivosSanidad.length > 0
               ? c.motivosSanidad[0]
-              : `Las tres líneas no suman el total: faltan S/ ${fmt(Math.abs(c.sumaCuotas + c.montoComun + c.totalCreditos - c.totalMes))}. Revisa antes de publicar.`}
+              : `Las tres líneas no suman el total: faltan S/\u00A0${fmt(Math.abs(c.sumaCuotas + c.montoComun + c.totalCreditos - c.totalMes))}. Revisa antes de publicar.`}
           </p>
           {c.motivosSanidad.length > 1 && (
             <ul className="cuadre-motivos">
@@ -182,12 +182,12 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
                 <span className="tipo-contexto text-gris fila-detalle">{COPYS.mes.desglose(q.mantenimiento, q.agua)}</span>
               </span>
               <span className="lectura-valor">
-                <CifraFila valor={q.total} />
+                <CifraFila valor={q.total} simbolo />
                 {/* La diferencia con el mes anterior. `04` §Paso 6: ámbar si
                     sube, verde si baja. El cambio de un céntimo no se pinta. */}
                 {dif != null && Math.abs(dif) >= 0.01 && (
                   <span className={`tipo-mono-etiqueta lectura-consumo ${dif > 0 ? 'text-ambar' : 'text-verde'}`}>
-                    {dif > 0 ? '+' : '−'}
+                    {dif > 0 ? '+ S/\u00A0' : '− S/\u00A0'}
                     {fmt(Math.abs(dif))}
                   </span>
                 )}
@@ -202,7 +202,7 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
       <dl className="tarjeta tarjeta-lista revision-cuadre">
         <div className="fila">
           <dt className="tipo-cuerpo-medio">{COPYS.cierre.loQuePagan}</dt>
-          <dd><CifraFila valor={c.sumaCuotas} tamano="lista" /></dd>
+          <dd><CifraFila valor={c.sumaCuotas} tamano="lista" simbolo /></dd>
         </div>
         {c.totalCreditos > 0 && (
           <div className="fila">
@@ -210,7 +210,7 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
               <span className="tipo-cuerpo-medio">{COPYS.cierre.creditosAplicados}</span>
               <span className="tipo-contexto text-gris fila-detalle">{COPYS.cierre.creditosNota}</span>
             </dt>
-            <dd><CifraFila valor={c.totalCreditos} tamano="lista" /></dd>
+            <dd><CifraFila valor={c.totalCreditos} tamano="lista" simbolo /></dd>
           </div>
         )}
         {c.cuadra && Math.abs(redondeo) >= 0.01 && (
@@ -219,12 +219,12 @@ export function Paso6Revision({ borrador, guardando, avanzar, irA, nombreMes }: 
               <span className="tipo-cuerpo-medio">{COPYS.cierre.redondeo}</span>
               <span className="tipo-contexto text-gris fila-detalle">{COPYS.cierre.redondeoNota}</span>
             </dt>
-            <dd><CifraFila valor={redondeo} tamano="lista" /></dd>
+            <dd><CifraFila valor={redondeo} tamano="lista" simbolo /></dd>
           </div>
         )}
         <div className="fila fila-total">
           <dt className="tipo-cuerpo-destacado-medio">{COPYS.cierre.totalDe(nombreMes)}</dt>
-          <dd><CifraFila valor={c.totalMes} /></dd>
+          <dd><CifraFila valor={c.totalMes} simbolo /></dd>
         </div>
       </dl>
 

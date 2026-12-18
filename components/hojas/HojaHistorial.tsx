@@ -2,8 +2,9 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { consultaHistorial } from '@/lib/consultas'
-import { fmt, round2 } from '@/lib/calculo/redondeo'
-import { aporteDeFila } from '@/lib/estados'
+import { fmt } from '@/lib/calculo/redondeo'
+import { aporteDeFila, cubiertoDelMes, faltaDelMes } from '@/lib/estados'
+import type { FilaHistorial } from '@/lib/datos/historial'
 import { fechaCorta } from '@/lib/formato'
 import type { DptoId } from '@/lib/calculo/tipos'
 import { Hoja } from './Hoja'
@@ -16,6 +17,14 @@ import { COPYS } from '@/lib/copys'
  * meses vista desde dos lados. Separarlas en dos componentes duplicaría el
  * mismo scroll y la misma carga.
  */
+/** «Pagaste … · te faltan …», con lo que cubrió el saldo a favor si cubrió algo. */
+function textoFalta(f: FilaHistorial): string {
+  // `as const`: solo fija el literal del estado, para que encaje con `EstadoPago`.
+  const pago = { estado: 'confirmado' as const, monto: f.monto, aFavorDeOtrosMeses: f.aFavorDeOtrosMeses }
+  const cubre = cubiertoDelMes(pago, f.cuota)
+  return COPYS.historial.pagasteYFalta(fmt(f.monto ?? 0), fmt(faltaDelMes(pago, f.cuota)), cubre === null ? null : fmt(cubre))
+}
+
 export function HojaHistorial({ dpto, modo }: { dpto: DptoId; modo: 'pagos' | 'agua' }) {
   const esAgua = modo === 'agua'
   const { data, isLoading, isError } = useQuery(consultaHistorial(dpto))
@@ -48,17 +57,26 @@ export function HojaHistorial({ dpto, modo }: { dpto: DptoId; modo: 'pagos' | 'a
                   <span className="tipo-cuerpo-lista">{f.etiqueta}</span>
                   <span className="tipo-contexto text-gris fila-detalle">
                     {esAgua
-                      ? COPYS.historial.m3(fmt(f.m3))
+                      ? f.agua === null
+                        ? '—'
+                        : COPYS.historial.aguaEnSoles(fmt(f.agua))
                       : f.estado === 'aviso'
                         ? COPYS.historial.avisoEl(fechaCorta(f.fecha))
                         : f.estado === 'confirmado'
                           ? aporteDeFila(f)?.completo === false
-                            ? COPYS.historial.pagasteYFalta(fmt(f.monto ?? 0), fmt(round2((f.cuota ?? 0) - (f.monto ?? 0))))
+                            ? textoFalta(f)
                             : COPYS.historial.confirmado(fechaCorta(f.fecha), f.operacion ?? '—')
                           : COPYS.historial.pendiente}
                   </span>
                 </span>
-                <span className="tipo-monto-fila">{f.cuota === null ? '—' : fmt(f.cuota)}</span>
+                {/* En la hoja del agua manda el consumo (m³); en la de pagos, la cuota en soles. */}
+                <span className="tipo-monto-fila">
+                  {f.cuota === null
+                    ? '—'
+                    : esAgua
+                      ? COPYS.historial.m3(fmt(f.m3))
+                      : COPYS.historial.soles(fmt(f.cuota))}
+                </span>
               </li>
             ))}
           </ul>

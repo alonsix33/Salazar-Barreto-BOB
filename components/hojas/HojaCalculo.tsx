@@ -68,11 +68,11 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
           </div>
           <div className="calculo-dato calculo-dato-derecha">
             <p className="tipo-etiqueta-pequena text-gris calculo-dato-titulo">La factura</p>
-            <p className="calculo-dato-cifra">{fmt(c.facturaAgua)}</p>
+            <p className="calculo-dato-cifra">S/&nbsp;{fmt(c.facturaAgua)}</p>
           </div>
         </div>
         <p className="tipo-cuerpo-menor text-gris calculo-nota">
-          Cada metro cúbico costó <span className="calculo-precio">S/ {fmt(c.precioM3)}</span>. Ese precio se
+          Cada metro cúbico costó <span className="calculo-precio">S/&nbsp;{fmt(c.precioM3)}</span>. Ese precio se
           usa para todos por igual.
         </p>
       </Seccion>
@@ -84,7 +84,7 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
             <span className="tipo-contexto-chico min-w-0 flex-1 truncate text-gris">
               {fmt3(c.cuotas[d.id].lecturaAnterior)} → {fmt3(c.cuotas[d.id].lecturaActual)}
             </span>
-            <span className="tipo-mono-etiqueta">{fmt(c.consumos[d.id])}</span>
+            <span className="tipo-mono-etiqueta">{fmt(c.consumos[d.id])} m³</span>
           </div>
         ))}
         <div className="calculo-suman">
@@ -103,12 +103,12 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
           <div className="calculo-cajas">
             {c.lavado > 0 && (
               <div className="calculo-caja calculo-caja-agua">
-                <p className="calculo-caja-cifra">{fmt(c.lavado)}</p>
+                <p className="calculo-caja-cifra">{fmt(c.lavado)} m³</p>
                 <p className="tipo-contexto-mini calculo-caja-nota">del lavado de vehículo, van al 401</p>
               </div>
             )}
             <div className="calculo-caja calculo-caja-neutra">
-              <p className="calculo-caja-cifra">{fmt(c.comunReal)}</p>
+              <p className="calculo-caja-cifra">{fmt(c.comunReal)} m³</p>
               <p className="tipo-contexto-mini text-gris calculo-caja-nota">
                 área común, se reparte entre los siete
               </p>
@@ -130,9 +130,9 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
               <span className="tipo-contexto-chico min-w-0 flex-1 truncate text-gris">
                 {q.lavado
                   ? `${fmt(q.m3medidos)} + ${fmt(q.lavado)} = ${fmt(q.m3)} m³`
-                  : `${fmt(q.m3)} m³ × ${fmt(c.precioM3)}`}
+                  : `${fmt(q.m3)} m³ × S/\u00A0${fmt(c.precioM3)}`}
               </span>
-              <span className="tipo-mono-etiqueta">{fmt(q.agua)}</span>
+              <span className="tipo-mono-etiqueta">S/&nbsp;{fmt(q.agua)}</span>
             </div>
           )
         })}
@@ -141,7 +141,7 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
             <span className="tipo-contexto min-w-0 flex-1 truncate text-gris">
               Área común · {fmt(c.comunReal)} m³
             </span>
-            <span className="tipo-mono-etiqueta text-gris">{fmt(c.montoComun)}</span>
+            <span className="tipo-mono-etiqueta text-gris">S/&nbsp;{fmt(c.montoComun)}</span>
           </div>
         )}
       </Seccion>
@@ -157,15 +157,15 @@ function Secciones({ c, dpto }: { c: ResultadoMes; dpto: DptoId }) {
         </h3>
         <div className="calculo-cuadre-fila">
           <span className="tipo-cuerpo-menor">Los siete departamentos</span>
-          <span className="tipo-mono-etiqueta">{fmt(c.sumaAgua)}</span>
+          <span className="tipo-mono-etiqueta">S/&nbsp;{fmt(c.sumaAgua)}</span>
         </div>
         <div className="calculo-cuadre-fila">
           <span className="tipo-cuerpo-menor">El área común</span>
-          <span className="tipo-mono-etiqueta">{c.ajustado ? '—' : fmt(c.montoComun)}</span>
+          <span className="tipo-mono-etiqueta">{c.ajustado ? '—' : `S/\u00A0${fmt(c.montoComun)}`}</span>
         </div>
         <div className="calculo-cuadre-total">
           <span className="tipo-cuerpo-destacado-medio">La factura de SEDAPAL</span>
-          <span className="calculo-cuadre-cifra">{fmt(c.facturaAgua)}</span>
+          <span className="calculo-cuadre-cifra">S/&nbsp;{fmt(c.facturaAgua)}</span>
         </div>
       </div>
     </>

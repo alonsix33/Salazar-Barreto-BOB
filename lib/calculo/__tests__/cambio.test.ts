@@ -182,11 +182,11 @@ describe('la redacción', () => {
   it('un gasto de texto libre nunca se conjuga: va detrás de dos puntos', () => {
     const antes = conExtras('2026-05', [{ tipo: 'gasto', concepto: 'Arreglo puerta principal', monto: 450 }])
     const d = describirCambio(queCambio(antes, calcularMesSemilla('2026-06'), '101'))!
-    expect(d.titular).toMatch(/^Pagas S\/ \d+\.\d{2} menos que en mayo$/)
+    expect(d.titular).toMatch(/^Pagas S\/\u00A0\d+\.\d{2} menos que en mayo$/)
     expect(d.motivo).toBe('Sobre todo porque ya no está un gasto de mayo: Arreglo puerta principal.')
     const linea = d.lineas.find((l) => l.titulo === 'Arreglo puerta principal')!
-    expect(linea.detalle).toBe('Solo en mayo: S/ 450.00 entre los siete.')
-    expect(linea.valor.startsWith('− S/ ')).toBe(true)
+    expect(linea.detalle).toBe('Solo en mayo: S/\u00A0450.00 entre los siete.')
+    expect(linea.valor.startsWith('− S/\u00A0')).toBe(true)
   })
 
   it('«en partes iguales» y «entre los seis que lo pagan» se dicen', () => {
@@ -196,10 +196,10 @@ describe('la redacción', () => {
     ])
     const d = describirCambio(queCambio(mayo, ahora, '202'))!
     expect(d.lineas.find((l) => l.titulo === 'Portón')!.detalle).toBe(
-      'Gasto nuevo de este mes: S/ 300.00 entre los seis que lo pagan.',
+      'Gasto nuevo de este mes: S/\u00A0300.00 entre los seis que lo pagan.',
     )
     expect(d.lineas.find((l) => l.titulo === 'Fumigación')!.detalle).toBe(
-      'Gasto nuevo de este mes: S/ 140.00 en partes iguales entre los siete.',
+      'Gasto nuevo de este mes: S/\u00A0140.00 en partes iguales entre los siete.',
     )
   })
 

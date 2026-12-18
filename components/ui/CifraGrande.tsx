@@ -34,7 +34,7 @@ export function CifraGrande({
   const centimos = corte === -1 ? '' : texto.slice(corte)
   return (
     <p className={`cifra-grande ${TAMANOS[tamano]} ${className}`}>
-      <span className="sr-only">S/ {texto}</span>
+      <span className="sr-only">S/&nbsp;{texto}</span>
       <span aria-hidden="true" className={`cifra-grande-simbolo ${sobreNoche ? 'text-sobre-noche-terciario' : 'text-gris'}`}>
         S/
       </span>

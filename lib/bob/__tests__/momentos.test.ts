@@ -87,12 +87,12 @@ const CASOS: [MomentoId, Record<string, unknown>, string][] = [
   [
     'cierre-agua',
     { m3: 81, nombreMes: 'julio', anteriores: [{ mes: 'junio', valor: 78 }, { mes: 'mayo', valor: 78 }] },
-    '81 m³ está en línea con los últimos meses: junio 78 y mayo 78.',
+    '81 m³ está en línea con los últimos meses: junio 78 m³ y mayo 78 m³.',
   ],
   [
     'cierre-agua',
     { m3: 96, nombreMes: 'julio', anteriores: [{ mes: 'junio', valor: 78 }, { mes: 'mayo', valor: 78 }] },
-    '96 m³ es bastante más que los últimos meses (junio 78 y mayo 78). Compáralo con el recibo antes de seguir.',
+    '96 m³ es bastante más que los últimos meses (junio 78 m³ y mayo 78 m³). Compáralo con el recibo antes de seguir.',
   ],
   [
     'cierre-luz',

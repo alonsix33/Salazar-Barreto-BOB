@@ -52,7 +52,7 @@ export function FilaFijo({
             decimales: true,
             maxDecimales: 2,
             sufijo: 'S/',
-            ...(anual ? { ayuda: (v: number) => `Eso son S/ ${fmt(round2(v / 12))} al mes` } : {}),
+            ...(anual ? { ayuda: (v: number) => `Eso son S/\u00A0${fmt(round2(v / 12))} al mes` } : {}),
             onOk: (v) => onMonto(anual ? round2(v / 12) : v),
           })
         }
@@ -65,7 +65,7 @@ export function FilaFijo({
         {porConfirmar || monto === null ? (
           <span className="tipo-cuerpo-enlace text-terra-texto">{COPYS.cierre.escribirMonto}</span>
         ) : (
-          <CifraFila valor={monto} tamano="lista" />
+          <CifraFila valor={monto} tamano="lista" simbolo />
         )}
       </button>
       <button

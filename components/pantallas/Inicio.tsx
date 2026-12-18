@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { DPTOS, dpto as infoDe } from '@/lib/calculo/constantes'
 import { COPYS } from '@/lib/copys'
-import { estadoCuota, faltaDelMes } from '@/lib/estados'
+import { cubiertoDelMes, estadoCuota, faltaDelMes } from '@/lib/estados'
 import { fmt } from '@/lib/calculo/redondeo'
 import { mesSiguiente, nombreMes } from '@/lib/calculo/mes'
 import { fechaCorta } from '@/lib/formato'
@@ -135,7 +135,12 @@ export function Inicio({
             )}
             {estado === 'falta-parte' && (
               <p className="tipo-cuerpo-medio text-gris cuota-nota">
-                {COPYS.cuota.faltaParte(fmt(miPago?.monto ?? 0), fmt(mia.total))}
+                {COPYS.cuota.faltaParte(
+                  fmt(miPago?.monto ?? 0),
+                  fmt(mia.total),
+                  fmt(faltaDelMes(miPago, mia.total)),
+                  cubiertoDelMes(miPago, mia.total) === null ? null : fmt(cubiertoDelMes(miPago, mia.total) ?? 0),
+                )}
               </p>
             )}
 
@@ -149,7 +154,7 @@ export function Inicio({
             <dl className="cuota-desglose">
               <div className="fila">
                 <dt className="tipo-cuerpo">{COPYS.cuota.mantenimiento}</dt>
-                <dd className="tipo-monto-fila">{fmt(mia.mantenimiento)}</dd>
+                <dd className="tipo-monto-fila">S/&nbsp;{fmt(mia.mantenimiento)}</dd>
               </div>
               <div className="fila">
                 <dt className="tipo-cuerpo min-w-0">
@@ -158,30 +163,30 @@ export function Inicio({
                     <span className="tipo-contexto block text-gris">{COPYS.cuota.lavado(mia.lavado)}</span>
                   )}
                 </dt>
-                <dd className="tipo-monto-fila">{fmt(mia.agua)}</dd>
+                <dd className="tipo-monto-fila">S/&nbsp;{fmt(mia.agua)}</dd>
               </div>
               {mia.credito > 0 && (
                 <div className="fila">
                   <dt className="tipo-cuerpo text-verde-oscuro">{COPYS.cuota.credito}</dt>
-                  <dd className="tipo-monto-fila text-verde-oscuro">− {fmt(mia.credito)}</dd>
+                  <dd className="tipo-monto-fila text-verde-oscuro">− S/&nbsp;{fmt(mia.credito)}</dd>
                 </div>
               )}
               {toca && toca.monto > 0 && toca.aFavor > 0 && (
                 <div className="fila">
                   <dt className="tipo-cuerpo text-verde-oscuro">{COPYS.cuota.saldoAFavor}</dt>
-                  <dd className="tipo-monto-fila text-verde-oscuro">− {fmt(toca.aFavor)}</dd>
+                  <dd className="tipo-monto-fila text-verde-oscuro">− S/&nbsp;{fmt(toca.aFavor)}</dd>
                 </div>
               )}
               {toca && toca.deAntes > 0 && (
                 <div className="fila">
                   <dt className="tipo-cuerpo">{COPYS.cuota.deAntes}</dt>
-                  <dd className="tipo-monto-fila">+ {fmt(toca.deAntes)}</dd>
+                  <dd className="tipo-monto-fila">+ S/&nbsp;{fmt(toca.deAntes)}</dd>
                 </div>
               )}
               {toca && toca.monto > 0 && (toca.aFavor > 0 || toca.deAntes > 0) && (
                 <div className="fila fila-total">
                   <dt className="tipo-cuerpo-destacado-medio">{COPYS.cuota.teToca}</dt>
-                  <dd className="tipo-monto-destacado">S/ {fmt(toca.monto)}</dd>
+                  <dd className="tipo-monto-destacado">S/&nbsp;{fmt(toca.monto)}</dd>
                 </div>
               )}
             </dl>
@@ -239,6 +244,7 @@ export function Inicio({
               barras={aguaReciente.map((a) => ({ id: a.mes, valor: a.m3 }))}
               actual={mes}
               titulo={T.graficoAgua}
+              sufijo=" m³"
             />
           </Link>
 
@@ -268,7 +274,7 @@ export function Inicio({
             <span className="tipo-etiqueta-seccion text-gris">{T.laCuenta}</span>
             <Flecha />
           </span>
-          <span className="tipo-titular block">S/ {fmt(saldo?.saldo ?? 0)}</span>
+          <span className="tipo-titular block">S/&nbsp;{fmt(saldo?.saldo ?? 0)}</span>
           <span className="tipo-cuerpo-medio block text-gris tarjeta-nota">
             {Math.abs(delta) < 0.005 ? T.igual : delta > 0 ? T.subio(fmt(delta)) : T.bajo(fmt(-delta))}
           </span>

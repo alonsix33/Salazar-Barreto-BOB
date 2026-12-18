@@ -12,12 +12,15 @@ export function Sparkline({
   grande = false,
   vacio,
   titulo,
+  prefijo = '',
 }: {
   puntos: readonly number[]
   grande?: boolean
   /** Qué decir cuando todavía no hay curva. */
   vacio: string
   titulo: string
+  /** `S/ ` si son soles: cada punto se lee con su símbolo. */
+  prefijo?: string
 }) {
   if (puntos.length < 3) {
     return (
@@ -39,7 +42,7 @@ export function Sparkline({
       preserveAspectRatio="none"
       className={grande ? 'sparkline sparkline-grande' : 'sparkline'}
       role="img"
-      aria-label={`${titulo}. Del más antiguo al más reciente: ${puntos.map((p) => fmt(p)).join(', ')}.`}
+      aria-label={`${titulo}. Del más antiguo al más reciente: ${puntos.map((p) => `${prefijo}${fmt(p)}`).join(', ')}.`}
     >
       <polyline
         points={linea}

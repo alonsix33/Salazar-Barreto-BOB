@@ -54,7 +54,8 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
       edificio: COPYS.vecino.edificio,
       dpto,
       mes: etiquetaMes(mes),
-      monto: fmt(pago?.monto ?? mia.total),
+      // La constancia dice la cuota: lo que entró puede ser más o menos (lo de más queda a favor).
+      monto: fmt(mia.total),
       fecha: fechaCorta(pago?.fecha),
       op: pago?.op ?? null,
     })
@@ -94,7 +95,7 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
               <span className="tipo-cuerpo-lista">{COPYS.cuota.mantenimiento}</span>
               <span className="tipo-contexto text-gris fila-detalle">{T.tuParte(fmt(infoDe(dpto).flat))}</span>
             </dt>
-            <dd className="tipo-monto-fila">{fmt(mia.mantenimiento)}</dd>
+            <dd className="tipo-monto-fila">S/&nbsp;{fmt(mia.mantenimiento)}</dd>
           </div>
           <div className="fila">
             <dt className="fila-texto">
@@ -104,12 +105,12 @@ export function HojaRecibo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
                 {mia.lavado > 0 && ` ${COPYS.cuota.lavado(mia.lavado)}`}
               </span>
             </dt>
-            <dd className="tipo-monto-fila">{fmt(mia.agua)}</dd>
+            <dd className="tipo-monto-fila">S/&nbsp;{fmt(mia.agua)}</dd>
           </div>
           {mia.credito > 0 && (
             <div className="fila">
               <dt className="tipo-cuerpo-lista text-verde-oscuro">{COPYS.cuota.credito}</dt>
-              <dd className="tipo-monto-fila text-verde-oscuro">− {fmt(mia.credito)}</dd>
+              <dd className="tipo-monto-fila text-verde-oscuro">− S/&nbsp;{fmt(mia.credito)}</dd>
             </div>
           )}
         </dl>

@@ -37,6 +37,7 @@ export function BarrasMini({
   titulo,
   alto = 'media',
   sufijo = '',
+  prefijo = '',
 }: {
   barras: readonly BarraMini[]
   /** El `id` de la barra que se resalta. */
@@ -44,15 +45,17 @@ export function BarrasMini({
   tono?: keyof typeof TONOS
   titulo: string
   alto?: 'media' | 'alta'
-  /** La unidad de los valores, para leerlos: ` m³`, o nada si son soles. */
+  /** La unidad de los valores, para leerlos: ` m³`. */
   sufijo?: string
+  /** `S/ ` si son soles: cada monto se lee con su símbolo. */
+  prefijo?: string
 }) {
   const maximo = Math.max(...barras.map((b) => b.valor ?? 0), 0)
   const conEje = barras.some((b) => b.eje)
   // El dibujo dicho en palabras: sin esto, quien no lo ve solo oye el título.
   const leido = barras
     .filter((b) => b.nombre)
-    .map((b) => `${b.nombre}: ${b.valor === null ? 'sin dato' : `${fmt(b.valor)}${sufijo}`}`)
+    .map((b) => `${b.nombre}: ${b.valor === null ? 'sin dato' : `${prefijo}${fmt(b.valor)}${sufijo}`}`)
     .join(', ')
   return (
     <div className="barras-mini" role="img" aria-label={leido ? `${titulo}. ${leido}.` : titulo}>

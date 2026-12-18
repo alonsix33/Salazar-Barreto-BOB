@@ -119,7 +119,7 @@ describe('la frase, literal de 04-cierre-del-mes.md', () => {
       motivos: p.motivos,
     })
     expect(frase).toBe(
-      '¿Será 438.038? Con 483.038 el consumo sería 62.40 m³, cuatro veces tu promedio, ' +
+      '¿Será 438.038? Con 483.038 el consumo sería 62.40\u00A0m³, cuatro veces tu promedio, ' +
         'y el edificio pasaría de lo que facturó SEDAPAL.',
     )
   })
@@ -145,7 +145,7 @@ describe('la frase, literal de 04-cierre-del-mes.md', () => {
         valor: '438.038', tecleado: '483.038', anterior: '420.638',
         consumoTecleado: '62.40', veces: 4, motivos: ['muyAlto'],
       }),
-    ).toBe('¿Será 438.038? Con 483.038 el consumo sería 62.40 m³, cuatro veces tu promedio.')
+    ).toBe('¿Será 438.038? Con 483.038 el consumo sería 62.40\u00A0m³, cuatro veces tu promedio.')
   })
 
   it('el doble se dice «más del doble», no «2 veces» ni «el doble» a secas', () => {

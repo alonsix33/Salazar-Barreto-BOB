@@ -55,13 +55,13 @@ export function HojaReparto({ mes, dpto }: { mes: MesId; dpto: DptoId | null }) 
                         {q.credito > 0 && T.conDescuento(fmt(q.credito))}
                       </span>
                     </span>
-                    <span className="tipo-monto-fila">{fmt(q.total)}</span>
+                    <span className="tipo-monto-fila">S/&nbsp;{fmt(q.total)}</span>
                   </li>
                 )
               })}
               <li className="fila fila-total">
                 <span className="tipo-cuerpo-destacado-medio">{T.losSiete}</span>
-                <span className="tipo-monto-destacado">{fmt(r.sumaCuotas)}</span>
+                <span className="tipo-monto-destacado">S/&nbsp;{fmt(r.sumaCuotas)}</span>
               </li>
             </ul>
             {r.totalCreditos > 0 && Math.abs(diferencia) >= 0.005 && (

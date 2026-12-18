@@ -11,6 +11,7 @@
  */
 
 import { prisma } from '@/lib/datos/prisma'
+import { almanaque } from '@/lib/datos/almanaque'
 import { aDecimal2, aDecimal3, aNumero, aNumeroObligatorio } from '@/lib/datos/decimal'
 import { entradasDeMes, resultadoDeMes, lavadoM3En } from '@/lib/datos/mes'
 import { nombreMes } from '@/lib/calculo/mes'
@@ -166,7 +167,7 @@ async function escribirExtras(
     })
   }
   const resumen = (lista: { tipo: string; concepto: string; monto: unknown; dptoId?: string | null }[]) =>
-    lista.map((e) => `${e.tipo} ${e.concepto} ${String(e.monto)}${e.dptoId ? ` → ${e.dptoId}` : ''}`).join(' · ')
+    lista.map((e) => `${e.tipo} ${e.concepto} S/ ${fmt(Number(e.monto))}${e.dptoId ? ` → ${e.dptoId}` : ''}`).join(' · ')
   const antes = resumen(anteriores)
   const despues = resumen(nuevos.map((e) => ({ ...e, dptoId: e.dpto })))
   await auditar(tx, {
@@ -448,6 +449,12 @@ class SimulacionTerminada extends Error {
  * final**: es la vista previa, y al ser el mismo código no puede enseñar unas
  * cuotas y guardar otras.
  */
+/** Un valor del recibo como se lee: m³ para el consumo, S/ para los montos. */
+function conUnidad(campo: 'aguaM3' | 'aguaMonto' | 'luz' | 'descuento', v: number | null | undefined): string {
+  if (v === null || v === undefined) return '—'
+  return campo === 'aguaM3' ? `${v} m³` : `S/ ${fmt(v)}`
+}
+
 export async function corregirMes(
   mes: MesId,
   datos: {
@@ -461,6 +468,9 @@ export async function corregirMes(
   },
   opciones: { simular?: boolean } = {},
 ): Promise<CorreccionHecha> {
+  // Lo pagado de más en otros meses, para decir lo que falta de verdad tras la
+  // corrección (lo mismo que ven las pantallas). Solo va al texto, no se guarda.
+  const pagosDeLaFoto = (await almanaque()).pagosDe(mes)
   let corregido: CorreccionHecha
   try {
     corregido = await prisma.$transaction(async (tx) => {
@@ -540,8 +550,8 @@ export async function corregirMes(
           })
           cambios.push({
             que: `el ${campo === 'aguaM3' ? 'consumo del recibo' : campo === 'aguaMonto' ? 'monto del agua' : campo === 'luz' ? 'recibo de luz' : 'descuento'}`,
-            de: String(antesRecibo[campo] ?? '—'),
-            a: String(nuevo[campo] ?? '—'),
+            de: conUnidad(campo, antesRecibo[campo]),
+            a: conUnidad(campo, nuevo[campo]),
           })
         }
       }
@@ -560,8 +570,8 @@ export async function corregirMes(
       for (const f of await ajustarFijosDeUnMes(tx, mes, datos.fijos ?? [])) {
         cambios.push({
           que: `el gasto fijo ${f.concepto}`,
-          de: f.activoDe ? String(f.de ?? 'por confirmar') : 'inactivo',
-          a: f.activoA ? String(f.a ?? 'por confirmar') : 'inactivo',
+          de: f.activoDe ? (f.de === null || f.de === undefined ? 'por confirmar' : `S/ ${fmt(Number(f.de))}`) : 'inactivo',
+          a: f.activoA ? (f.a === null || f.a === undefined ? 'por confirmar' : `S/ ${fmt(Number(f.a))}`) : 'inactivo',
         })
       }
 
@@ -644,7 +654,10 @@ export async function corregirMes(
         }
         cuotas.push({
           dpto: d, antes: cuotaAntes, despues: cuotaDespues, pagado,
-          falta: pagado === null ? 0 : Math.max(0, round2(cuotaDespues - pagado)),
+          falta:
+            pagado === null
+              ? 0
+              : Math.max(0, round2(cuotaDespues - pagado - (pagosDeLaFoto[d]?.aFavorDeOtrosMeses ?? 0))),
         })
       }
 

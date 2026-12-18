@@ -209,7 +209,7 @@ export function EditorExtras({
                   </span>
                 )}
               </span>
-              <span className="tipo-monto-lista">{fmt(e.monto)}</span>
+              <span className="tipo-monto-lista">S/&nbsp;{fmt(e.monto)}</span>
               <button type="button" onClick={() => quitar(i)} className="puntual-quitar" aria-label="Quitar">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
                   <path d="M5 5l14 14M19 5 5 19" />
