@@ -99,3 +99,16 @@ test('la hoja del agua: el consumo en m³ manda, y el detalle es solo el agua en
   // La cuota completa no sale en la hoja del agua.
   await expect(fila).not.toContainText(q.total.toFixed(2))
 })
+
+test('«Copiar» el monto copia solo el número, como lo pide el banco', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  const junio = await cuota(page, '2026-06', '401')
+  await anotarMontos([{ mes: '2026-06', dpto: '401', monto: Math.round((junio - 8.56) * 100) / 100 }])
+  await escrituraQueInvalida(page)
+  await page.context().addCookies([{ name: 'sb_dpto', value: '401', domain: 'localhost', path: '/' }])
+  await page.goto('/')
+  await page.getByRole('button', { name: /Pagar lo que falta/ }).click()
+  await page.getByRole('button', { name: /Copiar el monto/i }).click()
+  const copiado = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copiado).toMatch(/^\d+\.\d{2}$/)
+})

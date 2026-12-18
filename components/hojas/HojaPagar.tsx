@@ -32,7 +32,12 @@ import { mensajeDeError } from '@/lib/errores-ui'
  */
 type Cuenta = { banco: string; numero: string; cci: string; titular: string }
 
-function Copiable({ etiqueta, valor, queEs }: { etiqueta: string; valor: string; queEs: string }) {
+/**
+ * `copia`: lo que va al portapapeles si no es lo mismo que se ve. El monto se
+ * ve «S/ 1,529.42» pero se copia «1529.42»: el campo de monto de una app
+ * bancaria rechaza el símbolo y la coma (antes se copiaba «S/529.42»).
+ */
+function Copiable({ etiqueta, valor, queEs, copia }: { etiqueta: string; valor: string; queEs: string; copia?: string }) {
   const [copiado, setCopiado] = useState(false)
   /**
    * El portapapeles puede negarse (un navegador dentro de otra app, permisos).
@@ -44,7 +49,7 @@ function Copiable({ etiqueta, valor, queEs }: { etiqueta: string; valor: string;
   const copiar = async () => {
     try {
       // Sin espacios: el campo de una app bancaria no siempre los acepta.
-      await navigator.clipboard.writeText(valor.replace(/\s+/g, ''))
+      await navigator.clipboard.writeText(copia ?? valor.replace(/\s+/g, ''))
       setFallo(false)
       setCopiado(true)
       setTimeout(() => setCopiado(false), 2000)
@@ -183,7 +188,7 @@ export function HojaPagar({
         <h2 className="tipo-titulo-hoja pagar-titulo">{T.transfiere}</h2>
         <p className="tipo-cuerpo text-gris hoja-intro">{T.transfiereNota}</p>
 
-        <Copiable etiqueta={T.monto} valor={`S/ ${fmt(toca.monto)}`} queEs="el monto" />
+        <Copiable etiqueta={T.monto} valor={`S/\u00A0${fmt(toca.monto)}`} copia={toca.monto.toFixed(2)} queEs="el monto" />
 
         {(toca.aFavor > 0 || toca.deAntes > 0) && (
           <dl className="pagar-cuenta">
