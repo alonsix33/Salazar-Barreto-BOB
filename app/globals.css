@@ -3692,6 +3692,22 @@ a.fila:hover {
   }
 }
 
+/**
+ * Las entradas, **una vez por sesión**. La primera pantalla entra con su
+ * escalonado; desde ahí, cambiar de pestaña o volver a una pantalla la enseña
+ * al instante, como una app nativa. Antes la animación se repetía en cada
+ * montaje: con los datos ya en el teléfono (60–90 ms), la última tarjeta
+ * llegaba a verse entera a los 610–660 ms, y cada pestaña parecía recargarse.
+ * `02` §6 ya lo pedía para las barras: «crecen… Una vez». `data-ya-entro` lo
+ * pone `useEntradaUnaVez` (layout-cliente.tsx) cuando termina la primera.
+ */
+html[data-ya-entro] .entra,
+html[data-ya-entro] .barra,
+html[data-ya-entro] .barras-mini-barra,
+html[data-ya-entro] .siete-barra {
+  animation: none;
+}
+
 /* ── Edificio ────────────────────────────────────────────────────────── */
 .segmentado {
   display: flex;
@@ -4167,6 +4183,126 @@ a.fila:hover {
 }
 
 /* ── Cargando ────────────────────────────────────────────────────────── */
+/* Entra con un fundido corto, sin esperar. Se probó dejarlo invisible los
+   primeros 150 ms y era peor: con la precarga, lo que ya está precargado no
+   pasa por el esqueleto, y lo que no lo está monta el esqueleto recién cuando
+   llega la respuesta, así que la espera solo ponía un instante en blanco entre
+   la pantalla de antes y el gris (lo midió el verificador de fluidez). */
+.esqueleto-pantalla {
+  animation: esqueleto-aparece 120ms var(--ease-entrada) backwards;
+}
+@keyframes esqueleto-aparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.esq-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.esq-fila-tope {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.esq-circulo {
+  width: var(--spacing-toque);
+  height: var(--spacing-toque);
+  flex: 0 0 auto;
+  border-radius: var(--radius-pildora);
+}
+.esq-etiqueta {
+  width: 120px;
+  height: 12px;
+}
+.esq-pildora {
+  width: 78px;
+  height: 24px;
+  border-radius: var(--radius-pildora);
+}
+.esq-cifra {
+  width: 170px;
+  height: 46px;
+  margin: 6px 0 4px;
+}
+.esq-titular {
+  width: 62%;
+  height: 22px;
+}
+.esq-boton {
+  width: 100%;
+  height: 52px;
+  border-radius: var(--radius-pildora);
+}
+.esq-separada {
+  margin-top: 6px;
+}
+.esq-titulo-seccion {
+  width: 140px;
+  height: 18px;
+}
+.esq-chips {
+  display: flex;
+  gap: 8px;
+}
+.esq-chip {
+  width: 64px;
+  height: 40px;
+  border-radius: var(--radius-pildora);
+}
+.esq-numero {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-pildora);
+}
+.esq-icono {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  border-radius: var(--radius-icono);
+}
+.esq-textos {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.esq-linea-detalle {
+  width: 30%;
+  height: 11px;
+}
+.esq-barras {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  height: 70px;
+}
+.esq-barra {
+  flex: 1;
+  height: 70%;
+  border-radius: 7px;
+}
+.esq-barra:nth-child(3n + 1) {
+  height: 85%;
+}
+.esq-barra:nth-child(4n) {
+  height: 55%;
+}
+.esq-tira {
+  width: 100%;
+  height: 8px;
+  border-radius: var(--radius-pildora);
+}
+/* Sobre la tarjeta noche, el gris no se ve: el bloque toma el tono claro. */
+.esqueleto-bloque.esq-sobre-noche {
+  background: var(--color-sobre-noche-boton);
+}
 .esqueleto-cabecera-nueva {
   flex-direction: column;
   align-items: flex-start;

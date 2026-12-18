@@ -10,7 +10,7 @@ import { DPTOS } from '@/lib/calculo/constantes'
 import { etiquetaMes, mesSiguiente, nombreMes, comoMes } from '@/lib/calculo/mes'
 import type { DptoId, MesId, PagosMes } from '@/lib/calculo/tipos'
 import { modoDeBob, porQueEseModo } from '@/lib/bob'
-import { almanaqueFresco } from './almanaque'
+import { almanaque } from './almanaque'
 import { faltaDelMes } from '@/lib/estados'
 import { fijosVigentesDeLasFilas } from './filas'
 
@@ -100,11 +100,15 @@ function aniosExportables(
 
 export async function panelDeAdmin(): Promise<DatosAdmin> {
   /**
-   * Sin la caché entre peticiones: es la pantalla de quien acaba de escribir, y
-   * ahí sí importa ver lo propio al instante. Con la foto entera ya montada,
-   * todo lo de abajo sale de memoria en vez de una consulta por pieza.
+   * **Con la caché.** Antes leía sin ella para que quien acaba de escribir viera
+   * lo suyo, y cada visita al panel pagaba las nueve consultas de la foto
+   * (~0,7–3 s desde Vercel hasta la base). Lo propio se sigue viendo al
+   * instante: toda escritura tira la foto al escribir y otra vez después del
+   * commit (`responder()`), y tras confirmar un pago la pantalla se refresca.
+   * El borrador del cierre del mes sí sigue leyendo sin caché (`meses.ts`): es
+   * lo que se está tecleando, campo por campo.
    */
-  const foto = await almanaqueFresco()
+  const foto = await almanaque()
   const publicados = foto.mesesPublicados
   const conDatos = foto.mesesConRecibo
   const mesPublicado: MesId | null = publicados[publicados.length - 1] ?? null

@@ -12,6 +12,7 @@ export function Campana({ sinLeer }: { sinLeer: number }) {
   return (
     <Link
       href="/avisos"
+      prefetch={true}
       className="campana"
       aria-label={sinLeer > 0 ? `Avisos · ${sinLeer} sin leer` : 'Avisos'}
     >

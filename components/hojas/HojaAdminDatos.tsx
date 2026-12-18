@@ -36,6 +36,9 @@ export function HojaAdminDatos({
           : COPYS.correccion.corregirMes
   const { data, isPending, isError, error, refetch } = useQuery({
     queryKey: ['admin'],
+    // Avisar un pago no manda push: sin esto, el administrador con la app
+    // abierta no veía los avisos nuevos hasta salir y volver.
+    staleTime: 30_000,
     queryFn: async (): Promise<DatosAdmin> => {
       const r = await fetch('/api/admin/panel')
       // El 401 se distingue: no es que la app falle, es que hay que volver a
@@ -70,7 +73,9 @@ export function HojaAdminDatos({
   }
 
   if (modo === 'export') return <HojaExport anios={data.anios} />
-  if (modo === 'pagos') return <HojaPagosPasados publicados={data.publicados} />
+  // La llave cambia cuando se publica un mes: el mes que abre por defecto se
+  // vuelve a elegir con la lista nueva, no con la que había antes del refresco.
+  if (modo === 'pagos') return <HojaPagosPasados key={data.publicados[0]?.mes ?? 'ninguno'} publicados={data.publicados} />
   if (modo === 'gastos-fijos') {
     return <HojaGastosFijos gastosFijos={data.gastosFijos} vigenteDesde={data.mesACerrar} />
   }

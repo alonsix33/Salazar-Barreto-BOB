@@ -1,6 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
+import { consultaMes } from '@/lib/consultas'
 import { DPTOS } from '@/lib/calculo/constantes'
 import { fmt, fmt3 } from '@/lib/calculo/redondeo'
 import { etiquetaMes } from '@/lib/calculo/mes'
@@ -18,14 +19,7 @@ import { Hoja } from './Hoja'
  * al lado.
  */
 export function HojaCalculo({ mes, dpto }: { mes: MesId; dpto: DptoId }) {
-  const { data, isLoading, isError } = useQuery({
-    queryKey: ['mes', mes],
-    queryFn: async (): Promise<{ resultado: ResultadoMes }> => {
-      const r = await fetch(`/api/meses/${mes}`)
-      if (!r.ok) throw new Error('No se pudo cargar el mes')
-      return r.json()
-    },
-  })
+  const { data, isLoading, isError } = useQuery(consultaMes(mes))
 
   return (
     <Hoja titulo="De dónde sale cada monto" altura="alta">

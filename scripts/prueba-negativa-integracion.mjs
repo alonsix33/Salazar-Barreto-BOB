@@ -101,8 +101,12 @@ const DEFECTOS = [
    * contado en la cabecera de `tests/integracion/invalidar-cache.test.ts`.
    */
   ['datos/prisma.ts', 'que una escritura deje de invalidar la caché',
-    '          if (ESCRITURAS.has(operation)) seEscribio()',
-    '          void operation'],
+    '          if (ESCRITURAS.has(operation)) seEscribio(model)',
+    '          void operation; void model'],
+  // Afinar qué caché tira cada tabla tiene su propio riesgo: dejar fuera una
+  // tabla que entra en las cuentas, y que un vecino vea su cuota vieja.
+  ['datos/etiquetas.ts', 'que un pago deje de tirar la foto del edificio',
+    '  Pago: [TAG_EDIFICIO],', '  Pago: [],'],
   ['datos/prisma.ts', 'que se caiga una operación de la lista de escrituras',
     "  'upsert',\n", ''],
   /**

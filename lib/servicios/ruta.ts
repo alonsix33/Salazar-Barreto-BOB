@@ -9,7 +9,7 @@ import { NextResponse } from 'next/server'
 import { ZodError, type ZodTypeAny, type output } from 'zod'
 import { cookies, headers } from 'next/headers'
 import { revalidateTag } from 'next/cache'
-import { selloDeEscrituras, TAG_EDIFICIO } from '@/lib/datos/etiquetas'
+import { selloDeEscrituras, type Etiqueta } from '@/lib/datos/etiquetas'
 import { COOKIE_ADMIN, sesionValida } from './admin'
 import { ErrorDeApi, peticionMala, sinPermiso } from './errores'
 
@@ -116,7 +116,11 @@ export async function responder<T>(accion: () => Promise<T>): Promise<NextRespon
      * confirmado. Solo se hace si algo se escribió de verdad: invalidar en cada
      * GET dejaría la caché sin efecto.
      */
-    if (selloDeEscrituras() !== antes) revalidateTag(TAG_EDIFICIO)
+    const despues = selloDeEscrituras()
+    for (const etiqueta of Object.keys(despues) as Etiqueta[]) {
+      // `Object.keys` pierde el tipo de las claves; son las del propio sello.
+      if (despues[etiqueta] !== antes[etiqueta]) revalidateTag(etiqueta)
+    }
     return NextResponse.json(salida)
   } catch (e) {
     if (e instanceof ErrorDeApi) {

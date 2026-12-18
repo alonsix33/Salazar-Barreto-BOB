@@ -1,7 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { EVENTO_REFRESCADO } from '@/lib/refresco'
 import { COPYS } from '@/lib/copys'
 import { Avatar } from './Avatar'
 import { useHoja } from './hojas/Hojas'
@@ -30,21 +32,74 @@ const DESTINOS = [
   },
 ] as const
 
+/** Lo que tarda de sobra un refresco en volver del servidor, también desde Lima. */
+const ESPERA_TRAS_REFRESCO_MS = 1500
+
 export function NavInferior() {
   const ruta = usePathname()
+  const router = useRouter()
   const { abrir } = useHoja()
+  /**
+   * La pestaña tocada se marca activa **al tocarla**, no cuando llega la
+   * pantalla: es lo que hace que una barra de pestañas se sienta nativa. Si
+   * la pantalla tarda, el dedo ya vio que el toque se registró.
+   */
+  const [yendo, setYendo] = useState<string | null>(null)
+  useEffect(() => setYendo(null), [ruta])
+  // Si la navegación no llega (sin señal), la marca no se queda mintiendo.
+  useEffect(() => {
+    if (!yendo) return
+    const t = setTimeout(() => setYendo(null), 10_000)
+    return () => clearTimeout(t)
+  }, [yendo])
+
+  /**
+   * Las otras dos pestañas, siempre precargadas.
+   *
+   * `<Link prefetch>` solo precarga cuando el enlace **aparece** en pantalla, y
+   * la barra no desaparece nunca: Inicio, donde se abre la app, no se
+   * precargaba jamás, y volver a ella tardaba 1,3–1,8 s cada vez (medido).
+   * Además un `router.refresh()` vacía lo precargado. Así que se pide de nuevo
+   * al cambiar de pantalla y después de cada refresco.
+   */
+  useEffect(() => {
+    const precargar = () => {
+      for (const d of DESTINOS) if (d.href !== ruta) router.prefetch(d.href)
+      // La campana: un refresco también la vaciaba, y tocarla esperaba al servidor.
+      if (ruta !== '/avisos') router.prefetch('/avisos')
+    }
+    precargar()
+    /**
+     * Tras un refresco se precarga **otra vez cuando ya terminó**: Next vacía
+     * lo precargado al recibir la respuesta del refresco, así que una precarga
+     * pedida en el mismo instante se perdía (lo cazó la prueba de fluidez).
+     */
+    let tras: ReturnType<typeof setTimeout> | null = null
+    const trasRefresco = () => {
+      precargar()
+      if (tras) clearTimeout(tras)
+      tras = setTimeout(precargar, ESPERA_TRAS_REFRESCO_MS)
+    }
+    window.addEventListener(EVENTO_REFRESCADO, trasRefresco)
+    return () => {
+      window.removeEventListener(EVENTO_REFRESCADO, trasRefresco)
+      if (tras) clearTimeout(tras)
+    }
+  }, [ruta, router])
 
   return (
     <nav className="nav-inferior" aria-label="Navegación principal">
       <div className="nav-pildora">
         {DESTINOS.map((d) => {
-          const activo = d.href === '/' ? ruta === '/' : ruta.startsWith(d.href)
+          const enRuta = d.href === '/' ? ruta === '/' : ruta.startsWith(d.href)
+          const activo = yendo ? d.href === yendo : enRuta
           return (
             <Link
               key={d.href}
               href={d.href}
               prefetch={true}
-              aria-current={activo ? 'page' : undefined}
+              aria-current={enRuta ? 'page' : undefined}
+              onClick={() => setYendo(enRuta ? null : d.href)}
               className={`nav-destino ${activo ? 'nav-destino-activo' : ''}`}
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

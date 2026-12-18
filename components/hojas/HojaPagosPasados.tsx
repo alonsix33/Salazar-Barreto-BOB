@@ -2,9 +2,10 @@
 
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { consultaMes } from '@/lib/consultas'
 import { DPTOS } from '@/lib/calculo/constantes'
 import { etiquetaMes } from '@/lib/calculo/mes'
-import type { MesId, PagosMes, ResultadoMes } from '@/lib/calculo/tipos'
+import type { MesId } from '@/lib/calculo/tipos'
 import type { FilaPago } from '@/lib/datos/admin'
 import { COPYS } from '@/lib/copys'
 import { faltaDelMes } from '@/lib/estados'
@@ -36,14 +37,7 @@ export function HojaPagosPasados({
   // hay uno publicado, ese.
   const [mes, setMes] = useState<MesId>(publicados[1]?.mes ?? publicados[0]?.mes ?? ('2026-01' as MesId))
 
-  const { data, isPending, isError, error, refetch } = useQuery({
-    queryKey: ['mes', mes],
-    queryFn: async (): Promise<{ resultado: ResultadoMes; pagos: PagosMes }> => {
-      const r = await fetch(`/api/meses/${mes}`)
-      if (!r.ok) throw new Error('No se pudo cargar el mes')
-      return r.json()
-    },
-  })
+  const { data, isPending, isError, error, refetch } = useQuery(consultaMes(mes))
 
   const filas: FilaPago[] | null =
     data?.resultado.valido

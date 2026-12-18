@@ -117,6 +117,13 @@ export interface Crudos {
     publicadoEn?: string | null
   }[]
   config: { saldoInicial: number; mesInicial: string } | null
+  /**
+   * Los datos de la cuenta del edificio, para la hoja de pagar. Viajan en la
+   * foto para que abrir «Pagar mi cuota» no pague una consulta propia hasta la
+   * base (medido: ~500 ms). Opcional: las fotos armadas a mano en las pruebas
+   * no la traen.
+   */
+  cuenta?: { banco: string; numero: string; cci: string; titular: string; diaVencimiento: number } | null
 }
 
 /** Las siete tablas, enteras, en una sola tanda. */
@@ -217,6 +224,15 @@ async function leerCrudos(): Promise<Crudos> {
     config: config
       ? { saldoInicial: aNumeroObligatorio(config.saldoInicial), mesInicial: config.mesInicial }
       : null,
+    cuenta: config
+      ? {
+          banco: config.bancoNombre,
+          numero: config.bancoCuenta,
+          cci: config.bancoCci,
+          titular: config.bancoTitular,
+          diaVencimiento: config.diaVencimiento,
+        }
+      : null,
   }
 }
 
@@ -241,6 +257,7 @@ export interface Almanaque {
   /** Los meses publicados, del más antiguo al más nuevo. */
   mesesPublicados: MesId[]
   config: { saldoInicial: number; mesInicial: string } | null
+  cuenta: Crudos['cuenta']
   cierreDe(mes: MesId): CierreVisto | null
   entradasDe(mes: MesId): EntradasMes
   /** El mes calculado con el motor de siempre. Se calcula una vez por foto. */
@@ -313,6 +330,7 @@ export function construir(crudos: Crudos): Almanaque {
     mesesConRecibo: crudos.recibos.map((r) => comoMes(r.mes)),
     mesesPublicados: crudos.cierres.filter((c) => c.publicado).map((c) => comoMes(c.mes)),
     config: crudos.config,
+    cuenta: crudos.cuenta ?? null,
     cierreDe(mes) {
       const c = cierresPorMes.get(mes)
       return c ? { ...c, mes: comoMes(c.mes) } : null
@@ -337,7 +355,9 @@ function dentroDeNext(): boolean {
   return Boolean(process.env.NEXT_RUNTIME)
 }
 
-const leerCrudosCacheado = unstable_cache(leerCrudos, ['edificio:crudos:v1'], {
+// La versión de la llave sube cuando cambia la forma de `Crudos` (v2: `cuenta`):
+// una foto guardada con la forma anterior no debe servirse a código nuevo.
+const leerCrudosCacheado = unstable_cache(leerCrudos, ['edificio:crudos:v2'], {
   tags: [TAG_EDIFICIO],
   revalidate: RED_DE_SEGURIDAD_S,
 })

@@ -1,13 +1,13 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
+import { useHoja } from '@/components/hojas/Hojas'
 import { useMutation } from '@tanstack/react-query'
 import { COPYS } from '@/lib/copys'
 import type { DptoId } from '@/lib/calculo/tipos'
 
 /** "Marcar todo leído" · apaga el punto de la campana. */
 export function MarcarLeidos({ dpto }: { dpto: DptoId }) {
-  const router = useRouter()
+  const { refrescar } = useHoja()
   const { mutate, isPending } = useMutation({
     mutationFn: async () => {
       const r = await fetch('/api/avisos/leer', {
@@ -18,7 +18,7 @@ export function MarcarLeidos({ dpto }: { dpto: DptoId }) {
       if (!r.ok) throw new Error('No se pudo marcar')
       return r.json()
     },
-    onSuccess: () => router.refresh(),
+    onSuccess: () => refrescar(),
   })
 
   return (

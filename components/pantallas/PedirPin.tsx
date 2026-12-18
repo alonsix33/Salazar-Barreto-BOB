@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { avisarRefresco } from '@/lib/refresco'
 import Link from 'next/link'
 import { COPYS } from '@/lib/copys'
 
@@ -53,6 +54,7 @@ export function PedirPin() {
       if (!vivo) return
       if (r.ok) {
         router.refresh()
+        avisarRefresco()
         return
       }
       // 429: hay que decirlo, porque si no el usuario teclea a ciegas sin saber

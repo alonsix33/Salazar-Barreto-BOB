@@ -17,6 +17,7 @@ export function Segmentado({ activa }: { activa: 'mes' | 'anio' }) {
         <Link
           key={o.clave}
           href={o.href}
+          prefetch={true}
           aria-current={o.clave === activa ? 'page' : undefined}
           className={`segmentado-opcion ${o.clave === activa ? 'segmentado-activa' : ''}`}
         >

@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useRouter } from 'next/navigation'
 import { COPYS } from '@/lib/copys'
 import { capitalizar } from '@/lib/formato'
 import type { Borrador } from '@/lib/datos/meses'
@@ -40,13 +39,15 @@ import { mensajeDeError } from '@/lib/errores-ui'
 const CLAVE = ['borrador'] as const
 
 export function Wizard({ mes }: { mes: MesId }) {
-  const { cerrar } = useHoja()
-  const router = useRouter()
+  const { cerrar, refrescar: refrescarPantallas } = useHoja()
   const cola = useQueryClient()
   const [publicado, setPublicado] = useState<{ total: number } | null>(null)
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: [...CLAVE, mes],
+    // Con dos teléfonos abriendo el asistente, el borrador guardado sin
+    // vencimiento traía una versión vieja y el servidor respondía conflicto.
+    staleTime: 30_000,
     queryFn: async (): Promise<Borrador> => {
       const r = await fetch(`/api/meses/${mes}/borrador`)
       const cuerpo = await r.json()
@@ -143,7 +144,7 @@ export function Wizard({ mes }: { mes: MesId }) {
         mes={data.etiqueta}
         total={publicado.total}
         cuadra={data.resultado.cuadra}
-        onVolver={() => cerrar(() => router.refresh())}
+        onVolver={() => cerrar(() => refrescarPantallas())}
       />
     )
   }

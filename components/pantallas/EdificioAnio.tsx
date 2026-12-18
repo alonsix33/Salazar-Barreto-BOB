@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import { EnlaceAlTocar } from '@/components/EnlaceAlTocar'
 import { DPTOS } from '@/lib/calculo/constantes'
 import { COPYS } from '@/lib/copys'
 import { fmt } from '@/lib/calculo/redondeo'
@@ -113,7 +113,7 @@ export function EdificioAnio({
             const nombre = capital(nombreMes(m.mes)) + (variosAnios ? ` ${m.mes.slice(0, 4)}` : '')
             return (
               <li key={m.mes} className="fila-envoltura">
-                <Link href={`/edificio/${m.mes}`} className="fila fila-toque" aria-label={T.verMes(nombre)}>
+                <EnlaceAlTocar href={`/edificio/${m.mes}`} className="fila fila-toque" aria-label={T.verMes(nombre)}>
                   <span className="fila-texto">
                     <span className="tipo-cuerpo-lista">{nombre}</span>
                     <span className="tipo-contexto text-gris fila-detalle">
@@ -124,7 +124,7 @@ export function EdificioAnio({
                     <span className="tipo-monto-fila">{m.total === null ? COPYS.misPagos.sinMonto : fmt(m.total)}</span>
                     <Flecha />
                   </span>
-                </Link>
+                </EnlaceAlTocar>
               </li>
             )
           })}

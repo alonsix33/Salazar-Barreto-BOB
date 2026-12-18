@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { revalidateTag } from 'next/cache'
 import { prisma } from '@/lib/datos/prisma'
+import { TAG_AVISOS, TAG_EDIFICIO } from '@/lib/datos/etiquetas'
 import { exigirAdmin } from '@/lib/servicios/ruta'
 
 const ejecutar = promisify(execFile)
@@ -44,5 +46,10 @@ export async function POST() {
   await prisma.configuracionEdificio.deleteMany()
 
   await ejecutar('npx', ['tsx', 'prisma/seed.ts'], { env: process.env })
+  // La siembra corre en otro proceso y no pasa por la extensión de Prisma: sin
+  // esto, una lectura entre el borrado y la siembra dejaba cacheada una foto
+  // vacía.
+  revalidateTag(TAG_EDIFICIO)
+  revalidateTag(TAG_AVISOS)
   return Response.json({ ok: true })
 }
