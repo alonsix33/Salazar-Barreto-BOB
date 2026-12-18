@@ -15,6 +15,8 @@
 
 import ExcelJS from 'exceljs'
 import { DPTOS } from '@/lib/calculo/constantes'
+import { COPYS } from '@/lib/copys'
+import { estadoCuota } from '@/lib/estados'
 import { etiquetaMes } from '@/lib/calculo/mes'
 import { pagosDe, resultadoDeMes } from '@/lib/datos/mes'
 import { mesesPublicados, serieDelSaldo } from '@/lib/datos/meses'
@@ -122,7 +124,8 @@ export async function excelDelAnio(anio: number): Promise<Buffer> {
         etiqueta,
         `${d.id} · ${d.nombre}`,
         r.cuotas[d.id].total,
-        pago ? (pago.estado === 'confirmado' ? 'Al día' : 'En verificación') : 'Sin registrar',
+        // El mismo estado que ven las pantallas (con lo pagado de más en otros meses).
+        COPYS.estadoPagoExcel[estadoCuota(pago, r.cuotas[d.id].total)],
         pago?.fecha ?? '',
         pago?.op ?? '',
       ])

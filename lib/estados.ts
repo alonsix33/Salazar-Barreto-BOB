@@ -86,6 +86,20 @@ export function aporteDeFila(
 }
 
 /**
+ * Cuánto de lo que faltó en este mes lo cubre lo pagado de más en otros meses.
+ * `null` si no cubre nada: el texto entonces no lo menciona.
+ */
+export function cubiertoDelMes(
+  pago: { estado: EstadoPago; monto?: number | null; aFavorDeOtrosMeses?: number } | null | undefined,
+  cuota: number | null,
+): number | null {
+  if (!pago || cuota === null || pago.estado !== 'confirmado' || pago.monto === null || pago.monto === undefined) return null
+  const falto = round2(cuota - pago.monto)
+  const cubre = round2(Math.min(falto, pago.aFavorDeOtrosMeses ?? 0))
+  return cubre > 0 ? cubre : null
+}
+
+/**
  * Lo que le falta poner a un departamento de **este** mes: la cuota menos lo que
  * entró, solo si el pago está confirmado y entró menos. 0 en cualquier otro caso
  * —sin pago, avisado, justo o de más—: ahí no es «falta una parte», es otro

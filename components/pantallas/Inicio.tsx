@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { DPTOS, dpto as infoDe } from '@/lib/calculo/constantes'
 import { COPYS } from '@/lib/copys'
-import { estadoCuota, faltaDelMes } from '@/lib/estados'
+import { cubiertoDelMes, estadoCuota, faltaDelMes } from '@/lib/estados'
 import { fmt } from '@/lib/calculo/redondeo'
 import { mesSiguiente, nombreMes } from '@/lib/calculo/mes'
 import { fechaCorta } from '@/lib/formato'
@@ -135,7 +135,12 @@ export function Inicio({
             )}
             {estado === 'falta-parte' && (
               <p className="tipo-cuerpo-medio text-gris cuota-nota">
-                {COPYS.cuota.faltaParte(fmt(miPago?.monto ?? 0), fmt(mia.total), fmt(faltaDelMes(miPago, mia.total)))}
+                {COPYS.cuota.faltaParte(
+                  fmt(miPago?.monto ?? 0),
+                  fmt(mia.total),
+                  fmt(faltaDelMes(miPago, mia.total)),
+                  cubiertoDelMes(miPago, mia.total) === null ? null : fmt(cubiertoDelMes(miPago, mia.total) ?? 0),
+                )}
               </p>
             )}
 

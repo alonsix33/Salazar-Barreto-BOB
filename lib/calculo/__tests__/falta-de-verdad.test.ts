@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { aFavorDeOtrosMeses, balancePorDpto, type MesConPagos } from '../saldo'
 import { calcularMesSemilla } from './ayuda'
 import { round2 } from '../redondeo'
-import { estadoCuota, faltaDelMes } from '../../estados'
+import { cubiertoDelMes, estadoCuota, faltaDelMes } from '../../estados'
 import type { DptoId, MesId, Pago } from '../tipos'
 
 const DPTOS_ID = ['101', '201', '202', '301', '401', '501', '502'] as const
@@ -90,5 +90,26 @@ describe('lo pagado de más en otro mes cubre lo que faltó', () => {
   it('no toca a los demás departamentos', () => {
     const meses = [mes('2026-06', { '401': pago(CUOTA + 32.95) }), mes('2026-07', { '101': pago(r0.cuotas['101'].total - 3) })]
     expect(aFavorDeOtrosMeses(meses).get('2026-07')?.['101']).toBeUndefined()
+  })
+})
+
+describe('un mes sin pagar también cuenta (segunda ronda adversarial)', () => {
+  it('marzo sin pagar, mayo +100, junio −50: junio sigue faltando', () => {
+    const meses = [
+      mes('2026-03', { '401': null }),
+      mes('2026-05', { '401': pago(CUOTA + 100) }),
+      mes('2026-06', { '401': pago(CUOTA - 50) }),
+    ]
+    // Lo de más se lo come marzo, que pide su cuota entera; junio no queda cubierto.
+    expect(estadoEn(meses, '2026-06')).toEqual({ estado: 'falta-parte', falta: 50 })
+    expect(balancePorDpto(meses)['401']).toBeLessThan(0)
+  })
+
+  it('cubierto en parte: el texto puede decir cuánto cubrió', () => {
+    const meses = [mes('2026-01', { '401': pago(CUOTA + 10) }), mes('2026-06', { '401': pago(CUOTA - 30) })]
+    const cubierto = aFavorDeOtrosMeses(meses).get('2026-06')?.['401']
+    const p = { ...pago(CUOTA - 30), aFavorDeOtrosMeses: cubierto }
+    expect(cubiertoDelMes(p, CUOTA)).toBe(10)
+    expect(faltaDelMes(p, CUOTA)).toBe(20)
   })
 })

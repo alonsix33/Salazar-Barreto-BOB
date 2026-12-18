@@ -102,7 +102,11 @@ export const COPYS = {
     enVerificacion: (fecha: string) =>
       `Avisaste el ${fecha}. El edificio lo confirma contra el estado de cuenta; no tienes que hacer nada más.`,
     // `falta` es lo que de verdad falta: ya descuenta lo pagado de más en otros meses.
-    faltaParte: (puso: string, cuota: string, falta: string) => `Pusiste S/ ${puso} de S/ ${cuota}. Te faltan S/ ${falta}.`,
+    // Si lo de más de otros meses cubre una parte, se dice: así la cuenta cuadra a la vista.
+    faltaParte: (puso: string, cuota: string, falta: string, cubre: string | null) =>
+      cubre === null
+        ? `Pusiste S/ ${puso} de S/ ${cuota}. Te faltan S/ ${falta}.`
+        : `Pusiste S/ ${puso} de S/ ${cuota} y lo que tenías a favor cubre S/ ${cubre}. Te faltan S/ ${falta}.`,
     proximo: (mes: string) => `${mes} se publica cuando cierre el mes`,
     proximoNota: 'Te avisamos apenas salga tu cuota.',
   },
@@ -266,7 +270,10 @@ export const COPYS = {
     /** El monto de la fila en la hoja de pagos: la cuota del mes. */
     soles: (soles: string) => `S/ ${soles}`,
     avisoEl: (fecha: string) => `Avisaste el ${fecha}`,
-    pagasteYFalta: (pagado: string, falta: string) => `Pagaste S/ ${pagado} · te faltan S/ ${falta}`,
+    pagasteYFalta: (pagado: string, falta: string, cubre: string | null) =>
+      cubre === null
+        ? `Pagaste S/ ${pagado} · te faltan S/ ${falta}`
+        : `Pagaste S/ ${pagado} · tu saldo a favor cubre S/ ${cubre} · te faltan S/ ${falta}`,
     confirmado: (fecha: string, op: string) => `Pagado · ${fecha} · op. ${op}`,
     pendiente: 'Pendiente',
   },
@@ -1043,6 +1050,14 @@ export const COPYS = {
   },
 
   // ── Administración ─────────────────────────────────────────────────────
+  /** El estado de cada pago en la hoja «Pagos» del Excel: los mismos nombres de pantalla. */
+  estadoPagoExcel: {
+    'al-dia': 'Al día',
+    'sin-cobro': 'Sin cobro',
+    'sin-registrar': 'Sin registrar',
+    'en-verificacion': 'En verificación',
+    'falta-parte': 'Falta una parte',
+  },
   pagos: {
     // Confirmar un pago que entró por un monto distinto de la cuota.
     otroMonto: 'Entró otro monto',

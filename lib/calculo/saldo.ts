@@ -126,9 +126,10 @@ export function balancePorDpto(meses: readonly MesConPagos[]): Record<DptoId, nu
  * La regla: lo pagado de más, sea del mes que sea (antes o después), se
  * aplica a lo que faltó **empezando por el mes más antiguo**. Para cada mes
  * que se pagó de menos se devuelve lo que quedaba disponible al llegar a él;
- * si alcanza, ese mes ya no tiene nada pendiente. Solo cuentan pagos
- * confirmados con monto anotado: los meses sin pago tienen su propio estado, y
- * lo que de verdad hay que transferir sigue saliendo del balance.
+ * si alcanza, ese mes ya no tiene nada pendiente. Un mes sin pago confirmado
+ * también gasta lo disponible (pide su cuota entera, como en el balance), pero
+ * no recibe nada: tiene su propio estado. Lo que de verdad hay que transferir
+ * sigue saliendo del balance.
  *
  * Usa los mismos meses que `balancePorDpto`, así que nunca cubre más de lo
  * que el balance tiene a favor.
@@ -137,19 +138,29 @@ export function aFavorDeOtrosMeses(meses: readonly MesConPagos[]): Map<MesId, Pa
   const porMes = new Map<MesId, Partial<Record<DptoId, number>>>()
   const ordenados = [...meses].sort((a, b) => (a.mesId < b.mesId ? -1 : a.mesId > b.mesId ? 1 : 0))
   for (const d of DPTOS) {
-    // Diferencia de cada mes confirmado con monto: + de más, − de menos.
-    const difs: { mes: MesId; dif: number }[] = []
+    // Diferencia de cada mes: + de más, − de menos. Un mes sin pago confirmado
+    // pide su cuota entera, igual que en el balance: consume lo de más aunque
+    // no se le asigne (tiene su propio estado). Sin esto, un mes viejo sin
+    // pagar no contaba y el mes actual pagado de menos salía «Estás al día»
+    // con el balance en contra (lo encontró el verificador adversarial).
+    const difs: { mes: MesId; dif: number; conPago: boolean }[] = []
     for (const m of ordenados) {
       const c = m.resultado
+      if (!c || !c.valido) continue
+      const cuota = c.cuotas[d.id].total
       const p = m.pagos[d.id]
-      if (!c || !c.valido || !p || p.estado !== 'confirmado' || p.monto === null || p.monto === undefined) continue
-      const dif = round2(p.monto - c.cuotas[d.id].total)
-      if (dif !== 0) difs.push({ mes: m.mesId, dif })
+      if (!p || p.estado !== 'confirmado') {
+        if (cuota > 0) difs.push({ mes: m.mesId, dif: -cuota, conPago: false })
+        continue
+      }
+      if (p.monto === null || p.monto === undefined) continue
+      const dif = round2(p.monto - cuota)
+      if (dif !== 0) difs.push({ mes: m.mesId, dif, conPago: true })
     }
     let disponible = round2(difs.reduce((s, x) => s + (x.dif > 0 ? x.dif : 0), 0))
-    for (const { mes, dif } of difs) {
+    for (const { mes, dif, conPago } of difs) {
       if (dif >= 0) continue
-      if (disponible > 0) {
+      if (disponible > 0 && conPago) {
         let fila = porMes.get(mes)
         if (!fila) porMes.set(mes, (fila = {}))
         fila[d.id] = disponible

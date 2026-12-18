@@ -313,7 +313,11 @@ async function redactar(
         ? 'Ya está pagada y confirmada.'
         : (pagos.enVerificacion as string[]).includes(mio)
           ? 'Ya avisaste el depósito y queda por confirmar.'
-          : 'Todavía no hay pago registrado.'
+          : (pagos.faltaUnaParte as string[]).includes(mio)
+            ? 'Entró una parte y falta completarla: en Inicio está lo que falta.'
+            : (pagos.sinNadaQuePagar as string[]).includes(mio)
+              ? 'Este mes no tienes nada que pagar.'
+              : 'Todavía no hay pago registrado.'
       return {
         texto:
           `Tu cuota de ${String(c.nombreMes)} es S/ ${fmt(c.total as number)}, entre S/ ${fmt(c.mantenimiento as number)} ` +
